@@ -23,4 +23,12 @@ table.results th { background: #f2f2f2; }
 .segmented button[aria-selected="true"] { background: #fff; color: #12355b; box-shadow: 0 1px 3px rgba(18, 53, 91, .25); }
 .segmented button:focus-visible { outline: 2px solid #12355b; outline-offset: 2px; }
 [role="tabpanel"][hidden] { display: none; }
-#events-frame { width: 100%; height: 75vh; min-height: 30rem; border: 1px solid #e5e7eb; border-radius: .75rem; background: #fff; }
+table.results td a + a, table.results td a + br + a { margin-left: .5rem; }
+
+#attendees-dialog { border: 0; border-radius: 1rem; padding: 0; width: min(36rem, calc(100vw - 2rem)); max-height: 80vh; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); color: inherit; }
+#attendees-dialog::backdrop { background: rgba(18, 53, 91, .45); backdrop-filter: blur(2px); }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.25rem; background: #12355b; color: #fff; position: sticky; top: 0; }
+.dialog-head h3 { margin: 0; font-size: 1.05rem; }
+.dialog-close { border: 0; background: transparent; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; border-radius: .4rem; padding: 0 .4rem; }
+.dialog-close:hover { background: rgba(255, 255, 255, .15); }
+#attendees-body { padding: 1rem 1.25rem 1.25rem; }

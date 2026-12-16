@@ -28,7 +28,7 @@
           <div id="member-details" hidden></div>
         </div>
         <div id="panel-events" role="tabpanel" aria-labelledby="tab-events" hidden>
-          <iframe id="events-frame" title="Events for region RM" loading="lazy"></iframe>
+          <div id="events-table"></div>
         </div>
       </section>
       <section id="contact">
@@ -37,6 +37,13 @@
         <h2><a href="https://github.com/jhauswirth/NCCC/issues" target="_blank" rel="noopener">Feature Requests</a></h2>
       </section>
     </main>
+    <dialog id="attendees-dialog" aria-labelledby="attendees-title">
+      <div class="dialog-head">
+        <h3 id="attendees-title">Attendees</h3>
+        <button type="button" class="dialog-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="attendees-body"></div>
+    </dialog>
     <!-- <footer class="site-footer">&copy; <span id="year"></span> NCCC</footer> -->
     <script type="module" src="/src/main.js"></script>
   </body>

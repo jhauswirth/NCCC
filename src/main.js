@@ -38,12 +38,24 @@ async function loadPeople() {
       list.append(new Option(label));
     }
     select.placeholder = "Type to search...";
+    restoreSelection();
   } catch (err) {
     select.placeholder = `Could not load members: ${err.message}`;
   } finally {
     select.disabled = false;
   }
 }
+
+// Remember the chosen person across reloads (the list is still fully populated).
+const STORAGE_KEY = "nccc.selectedMember";
+function restoreSelection() {
+  let saved;
+  try { saved = localStorage.getItem(STORAGE_KEY); } catch {}
+  if (!saved || !byLabel.has(saved.toLowerCase()) || select.value) return;
+  select.value = saved;
+  select.dispatchEvent(new Event("input"));
+}
+select.addEventListener("focus", () => select.select()); // typing replaces it, so the full list shows
 loadPeople();
 
 // Fetch the NCCC detail report and rebuild its results table as our own.
@@ -139,6 +151,10 @@ select.addEventListener("input", async () => {
   const label = select.value.trim().toLowerCase();
   const nccc = byLabel.get(label);
   const request = ++latest;
+  try {
+    if (nccc) localStorage.setItem(STORAGE_KEY, select.value.trim());
+    else if (!label) localStorage.removeItem(STORAGE_KEY);
+  } catch {}
   if (!nccc) {
     details.hidden = true;
     return;
@@ -156,13 +172,133 @@ select.addEventListener("input", async () => {
   }
 });
 
-// Events / Results view switcher. The Events iframe loads lazily on first use.
-const EVENTS_PAGE = `${SITE_PROGRAMS}ListEventsForRegion.php?regionCode=RM`;
+// Events view: rebuild the NCCC events calendar table in our own style.
+const eventsBox = document.getElementById("events-table");
+const ENTRANTS_URL = `${API}/ListEntrantsForRegistration.php?eventId=`;
+const linkTo = (href, text, external = true) => {
+  const a = Object.assign(document.createElement("a"), { href, textContent: text });
+  if (external) Object.assign(a, { target: "_blank", rel: "noopener" });
+  return a;
+};
+// The calendar's Flyer / Registration / Results cells hold <button onclick=window.open("url")>.
+const buttonLinks = (td) =>
+  [...td.querySelectorAll("button")].flatMap((b) => {
+    const href = b.getAttribute("onclick")?.match(/window\.open\("([^"]+)"/)?.[1];
+    return href ? [linkTo(new URL(href, SITE_PROGRAMS).href, b.textContent.trim())] : [];
+  });
+
+async function loadEvents() {
+  const res = await fetch(EVENTS_URL);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+  const headers = [...doc.querySelectorAll("table tr th")].map((th) => th.textContent.trim());
+  const rows = [...doc.querySelectorAll("tr[align=center]")].map((tr) => [...tr.querySelectorAll("td")]);
+  return { headers, rows };
+}
+
+function renderEvents({ headers, rows }) {
+  const table = document.createElement("table");
+  table.className = "results";
+  const head = table.createTHead().insertRow();
+  for (const text of headers) head.append(Object.assign(document.createElement("th"), { textContent: text }));
+  const body = table.createTBody();
+  for (const cells of rows) {
+    const tr = body.insertRow();
+    cells.forEach((cell, i) => {
+      const td = tr.insertCell();
+      const links = i >= 7 ? buttonLinks(cell) : [];
+      if (i === 7) {
+        // Same eventId as the Registration link, pointed at the entrants list.
+        const reg = links.find((a) => a.textContent === "Registration");
+        const eventId = reg && new URL(reg.href).searchParams.get("eventId");
+        if (eventId) {
+          const a = linkTo("#", "Attendees", false);
+          a.addEventListener("click", (e) => {
+            e.preventDefault();
+            showAttendees(eventId, tr.cells[1].textContent);
+          });
+          links.push(a);
+        }
+      }
+      if (links.length) td.append(...links);
+      else td.textContent = i >= 7 ? "—" : cell.textContent.trim();
+    });
+  }
+  const h = document.createElement("h3");
+  h.textContent = "Events for the RM Region";
+  const wrap = document.createElement("div");
+  wrap.className = "table-wrap";
+  wrap.append(table);
+  eventsBox.replaceChildren(h, wrap);
+}
+
+// Attendees overlay: First Name, Last Name, NCCC Number for one event's registrations.
+const dialog = document.getElementById("attendees-dialog");
+const dialogBody = document.getElementById("attendees-body");
+dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", (e) => e.target === dialog && dialog.close()); // backdrop click
+
+async function loadAttendees(eventId) {
+  const res = await fetch(ENTRANTS_URL + encodeURIComponent(eventId));
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+  // The page's markup is broken (rows lack <tr>), so read the form inputs: entrantRec[row][0..2].
+  const rows = [];
+  for (const input of doc.querySelectorAll('input[name^="entrantRec["]')) {
+    const m = input.name.match(/^entrantRec\[(\d+)\]\[([012])\]$/);
+    if (m) (rows[m[1]] ??= [])[m[2]] = input.value.trim();
+  }
+  return {
+    headers: ["First Name", "Last Name", "NCCC Number"],
+    rows: rows
+      .filter(Boolean)
+      .map(([first = "", last = "", nccc = ""]) => [titleCase(first), titleCase(last), nccc])
+      .sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0])),
+  };
+}
+
+async function showAttendees(eventId, eventName) {
+  document.getElementById("attendees-title").textContent = `Attendees — ${eventName}`;
+  dialogBody.textContent = "Loading…";
+  if (!dialog.open) dialog.showModal();
+  try {
+    const { headers, rows } = await loadAttendees(eventId);
+    if (!rows.length) return void (dialogBody.textContent = "No attendees registered yet.");
+    const table = document.createElement("table");
+    table.className = "results";
+    const head = table.createTHead().insertRow();
+    for (const text of headers) head.append(Object.assign(document.createElement("th"), { textContent: text }));
+    const body = table.createTBody();
+    for (const cells of rows) {
+      const tr = body.insertRow();
+      for (const text of cells) tr.insertCell().textContent = text;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    wrap.append(table);
+    dialogBody.replaceChildren(wrap);
+  } catch (err) {
+    dialogBody.textContent = `Could not load attendees: ${err.message}`;
+  }
+}
+
+let eventsLoaded = false;
+async function showEvents() {
+  if (eventsLoaded) return;
+  eventsBox.textContent = "Loading…";
+  try {
+    renderEvents(await loadEvents());
+    eventsLoaded = true;
+  } catch (err) {
+    eventsBox.textContent = `Could not load events: ${err.message}`;
+  }
+}
+
+// Events / Results view switcher.
 const tabs = [...document.querySelectorAll(".segmented [data-view]")];
-const frame = document.getElementById("events-frame");
 function showView(view) {
   for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.view === view));
   for (const v of ["events", "results"]) document.getElementById(`panel-${v}`).hidden = v !== view;
-  if (view === "events" && !frame.src) frame.src = EVENTS_PAGE;
+  if (view === "events") showEvents();
 }
 for (const tab of tabs) tab.addEventListener("click", () => showView(tab.dataset.view));
