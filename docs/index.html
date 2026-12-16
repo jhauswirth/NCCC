@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NCCC — Home</title>
-    <script type="module" crossorigin src="./assets/index-B7hJwk6c.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DdHeWbl4.css">
+    <title>NCCC — Home</title>
+    <script type="module" crossorigin src="./assets/index-BP6ifWo-.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-wZY-U5w-.css">
   </head>
   <body>
     <header class="site-header">
@@ -21,7 +21,16 @@
         <label for="member-select">Search for a person:</label>
         <input id="member-select" list="member-list" placeholder="Type to search..." autocomplete="off" />
         <datalist id="member-list"></datalist>
-        <div id="member-details" hidden></div>
+        <div class="segmented" role="tablist" aria-label="Members view">
+          <button type="button" role="tab" id="tab-events" aria-controls="panel-events" aria-selected="false" data-view="events">Events</button>
+          <button type="button" role="tab" id="tab-results" aria-controls="panel-results" aria-selected="true" data-view="results">Results</button>
+        </div>
+        <div id="panel-results" role="tabpanel" aria-labelledby="tab-results">
+          <div id="member-details" hidden></div>
+        </div>
+        <div id="panel-events" role="tabpanel" aria-labelledby="tab-events" hidden>
+          <div id="events-table"></div>
+        </div>
       </section>
       <section id="contact">
         <h2>Contact</h2>
@@ -29,6 +38,13 @@
         <h2><a href="https://github.com/jhauswirth/NCCC/issues" target="_blank" rel="noopener">Feature Requests</a></h2>
       </section>
     </main>
-    <!-- <footer class="site-footer">&copy; <span id="year"></span> NCCC</footer> -->
+    <dialog id="attendees-dialog" aria-labelledby="attendees-title">
+      <div class="dialog-head">
+        <h3 id="attendees-title">Attendees</h3>
+        <button type="button" class="dialog-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="attendees-body"></div>
+    </dialog>
+    <!-- <footer class="site-footer">&copy; <span id="year"></span> NCCC</footer> -->
   </body>
 </html>
