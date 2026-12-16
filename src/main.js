@@ -68,7 +68,7 @@ select.addEventListener("focus", () => select.select()); // typing replaces it, 
 loadPeople();
 
 // Fetch the NCCC detail report and rebuild its results table as our own.
-async function loadDetails(nccc) {
+async function fetchDetails(nccc) {
   const res = await fetch(DETAIL_URL + encodeURIComponent(nccc));
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
@@ -86,11 +86,21 @@ async function loadDetails(nccc) {
   return { headers, rows };
 }
 
+// Detail reports are cached per member: the Results table and the Events region switch share them.
+const detailRequests = new Map(); // NCCC number -> Promise<{ headers, rows }>
+function loadDetails(nccc) {
+  if (!detailRequests.has(nccc)) {
+    const p = fetchDetails(nccc);
+    p.catch(() => detailRequests.delete(nccc)); // retry next time
+    detailRequests.set(nccc, p);
+  }
+  return detailRequests.get(nccc);
+}
+
 // Fetch a region's events calendar once and map each sanction number to the
 // URL behind that event's "Results" button (events without results have none).
 // The region is the first 2 letters of a sanction number (e.g. RM-610-R17 -> RM).
 const eventsUrl = (region) => `${API}/ListEventsForRegion.php?regionCode=${encodeURIComponent(region)}`;
-const EVENTS_URL = eventsUrl("RM"); // the Events tab shows the RM calendar
 const SITE_PROGRAMS = "https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/";
 const regionLinks = new Map(); // region -> Promise<Map<sanction, url>>
 function loadRegionLinks(region) {
@@ -174,6 +184,7 @@ select.addEventListener("input", async () => {
   const nccc = byLabel.get(label);
   const request = ++latest;
   updateEventHighlights();
+  if (!document.getElementById("panel-events").hidden) showEvents();
   try {
     if (nccc) localStorage.setItem(STORAGE_KEY, select.value.trim());
     else if (!label) localStorage.removeItem(STORAGE_KEY);
@@ -208,16 +219,25 @@ const buttonLinks = (td) =>
     return href ? [linkTo(new URL(href, SITE_PROGRAMS).href, b.textContent.trim())] : [];
   });
 
-async function loadEvents() {
-  const res = await fetch(EVENTS_URL);
+async function fetchEvents(region) {
+  const res = await fetch(eventsUrl(region));
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const headers = [...doc.querySelectorAll("table tr th")].map((th) => th.textContent.trim());
   const rows = [...doc.querySelectorAll("tr[align=center]")].map((tr) => [...tr.querySelectorAll("td")]);
   return { headers, rows };
 }
+const eventRequests = new Map(); // region -> Promise<{ headers, rows }>
+function loadEvents(region) {
+  if (!eventRequests.has(region)) {
+    const p = fetchEvents(region);
+    p.catch(() => eventRequests.delete(region)); // retry next time
+    eventRequests.set(region, p);
+  }
+  return eventRequests.get(region);
+}
 
-function renderEvents({ headers, rows }) {
+function renderEvents({ headers, rows }, region) {
   const table = document.createElement("table");
   table.className = "results";
   const head = table.createTHead().insertRow();
@@ -247,7 +267,7 @@ function renderEvents({ headers, rows }) {
     });
   }
   const h = document.createElement("h3");
-  h.textContent = "Events for the RM Region";
+  h.textContent = `Events for the ${region} Region`;
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
   wrap.append(table);
@@ -346,18 +366,63 @@ async function showAttendees(eventId, eventName) {
   }
 }
 
-let eventsLoaded = false;
-async function showEvents() {
-  if (eventsLoaded) return;
+// Region switch: one option per regionCode found in the selected person's results.
+const regionTabs = document.getElementById("region-tabs");
+let regions = [];
+let selectedRegion;
+let eventsToken = 0;
+
+// Distinct regionCodes (first 2 letters of each Sanction Number), the person's home region first.
+function regionsOf({ headers, rows }, nccc) {
+  const col = headers.indexOf("Sanction Number");
+  const found = [...new Set(rows.map((r) => r[col]?.slice(0, 2).toUpperCase()).filter(Boolean))].sort();
+  const home = nccc.slice(0, 2).toUpperCase();
+  return found.includes(home) ? [home, ...found.filter((r) => r !== home)] : found;
+}
+
+function renderRegionTabs() {
+  regionTabs.replaceChildren(
+    ...regions.map((region) => {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: region });
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(region === selectedRegion));
+      b.addEventListener("click", () => {
+        selectedRegion = region;
+        renderRegionTabs();
+        showRegionEvents(++eventsToken);
+      });
+      return b;
+    }),
+  );
+}
+
+async function showRegionEvents(token) {
+  const region = selectedRegion;
   eventsBox.textContent = "Loading…";
   try {
-    renderEvents(await loadEvents());
-    eventsLoaded = true;
+    const data = await loadEvents(region);
+    if (token !== eventsToken) return;
+    renderEvents(data, region);
     updateEventHighlights();
     prefetchAttendees();
   } catch (err) {
-    eventsBox.textContent = `Could not load events: ${err.message}`;
+    if (token === eventsToken) eventsBox.textContent = `Could not load events: ${err.message}`;
   }
+}
+
+// Work out the regions for the person in the search box (RM when nobody is selected), then show one.
+async function showEvents() {
+  const token = ++eventsToken;
+  const nccc = byLabel.get(select.value.trim().toLowerCase());
+  let found = [];
+  if (nccc) {
+    try { found = regionsOf(await loadDetails(nccc), nccc); } catch {}
+  }
+  if (token !== eventsToken) return;
+  regions = found.length ? found : ["RM"];
+  if (!regions.includes(selectedRegion)) selectedRegion = regions[0];
+  renderRegionTabs();
+  showRegionEvents(token);
 }
 
 // Events / Results view switcher.
