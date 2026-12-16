@@ -27,6 +27,16 @@ pnpm build
 pnpm preview
 ```
 
+## Member name dropdown
+
+The home page dropdown is populated from `src/names.json`, which is generated from the
+[NCCC Men's Regional Points report](https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/PointsCalculations.php?action=mensRegionalPointsReport&region=RM).
+To refresh it from the live page:
+
+```sh
+pnpm fetch-names
+```
+
 ## Project layout
 
 | Path            | Purpose                  |
@@ -34,3 +44,5 @@ pnpm preview
 | `index.html`    | Home page                |
 | `src/main.js`   | Page scripts             |
 | `src/style.css` | Styles                   |
+| `src/names.json` | Names for the dropdown  |
+| `scripts/fetch-names.mjs` | Regenerates `names.json` |

@@ -9,3 +9,4 @@ main { max-width: 56rem; margin: 0 auto; padding: 0 1.5rem; }
 .button { display: inline-block; margin-top: 1rem; padding: .7rem 1.4rem; background: #12355b; color: #fff; border-radius: .4rem; text-decoration: none; }
 section { padding: 1.5rem 0; }
 .site-footer { text-align: center; padding: 2rem; color: #6b7280; }
+select { padding: .4rem; margin-left: .5rem; font-size: 1rem; }
