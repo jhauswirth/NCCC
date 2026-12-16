@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "publish": "vite build --outDir site --emptyOutDir --base ./",
     "preview": "vite preview"
   },
   "devDependencies": {

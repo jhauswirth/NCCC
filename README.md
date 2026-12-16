@@ -27,6 +27,18 @@ pnpm build
 pnpm preview
 ```
 
+## Publish to GitHub Pages
+
+GitHub Pages serves the committed `site/` directory. To update it:
+
+```sh
+# Build static files into ./site (replacing its previous contents)
+pnpm run publish
+```
+
+Use `pnpm run publish`, not `pnpm publish`; the latter is pnpm's built-in npm-publish command.
+Assets use relative paths (`--base ./`) so the site works from the `/NCCC/` sub-path.
+
 ## Member name dropdown
 
 The home page dropdown is built in the browser each time the page loads, by fetching the
@@ -44,3 +56,4 @@ That proxy only exists in `pnpm dev` / `pnpm preview`; a deployed site needs an 
 | `src/main.js`   | Page scripts             |
 | `src/style.css` | Styles                   |
 | `vite.config.js` | Dev/preview proxy to the NCCC site |
+| `site/`         | Published build served by GitHub Pages (committed) |
