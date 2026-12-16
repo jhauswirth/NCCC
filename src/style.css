@@ -10,4 +10,9 @@ main { max-width: 56rem; margin: 0 auto; padding: 0 1.5rem; }
 section { padding: 1.5rem 0; }
 .site-footer { text-align: center; padding: 2rem; color: #6b7280; }
 #member-select { padding: .4rem; margin-left: .5rem; font-size: 1rem; width: 18rem; }
-#member-details { display: block; width: 100%; height: 600px; margin-top: 1rem; border: 1px solid #ccc; }
+#member-details { margin-top: 1rem; }
+#member-details[hidden] { display: none; }
+.table-wrap { overflow-x: auto; }
+table.results { border-collapse: collapse; width: 100%; font-size: .9rem; }
+table.results th, table.results td { border: 1px solid #ccc; padding: .35rem .6rem; text-align: left; white-space: nowrap; }
+table.results th { background: #f2f2f2; }

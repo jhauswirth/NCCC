@@ -1,6 +1,6 @@
 # NCCC
 
-Source code for the NCCC website, built with [Vite](https://vite.dev) and managed with [pnpm](https://pnpm.io).
+Source code for more NCCC events reports, built with [Vite](https://vite.dev) and managed with [pnpm](https://pnpm.io).
 
 ## Prerequisites
 
@@ -29,13 +29,12 @@ pnpm preview
 
 ## Member name dropdown
 
-The home page dropdown is populated from `src/names.json` (name + NCCC number). Selecting a person shows their Event Details page from the NCCC site in an iframe below, which is generated from the
-[NCCC Men's Regional Points report](https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/PointsCalculations.php?action=mensRegionalPointsReport&region=RM).
-To refresh it from the live page:
+The home page dropdown is built in the browser each time the page loads, by fetching the
+[NCCC Men's Regional Points report](https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/PointsCalculations.php?action=mensRegionalPointsReport&region=RM)
+and parsing out each name and NCCC number. Selecting a person fetches their Event Detail report the same way and shows it as a table.
 
-```sh
-pnpm fetch-names
-```
+The NCCC site sends no CORS headers, so requests go through the `/nccc-api` proxy defined in `vite.config.js`.
+That proxy only exists in `pnpm dev` / `pnpm preview`; a deployed site needs an equivalent proxy or rewrite.
 
 ## Project layout
 
@@ -44,5 +43,4 @@ pnpm fetch-names
 | `index.html`    | Home page                |
 | `src/main.js`   | Page scripts             |
 | `src/style.css` | Styles                   |
-| `src/names.json` | Names for the dropdown  |
-| `scripts/fetch-names.mjs` | Regenerates `names.json` |
+| `vite.config.js` | Dev/preview proxy to the NCCC site |
