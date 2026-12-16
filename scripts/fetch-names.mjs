@@ -20,6 +20,5 @@ for (const row of html.match(/<tr align="center">[\s\S]*?<\/tr>/gi) ?? []) {
 }
 
 const sorted = [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
-await writeFile(new URL("../src/names.json", import.meta.url), JSON.stringify(sorted, null, 2) + "
-");
+await writeFile(new URL("../src/names.json", import.meta.url), JSON.stringify(sorted, null, 2) + "\n");
 console.log(`Wrote ${sorted.length} people to src/names.json`);
