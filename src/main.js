@@ -276,7 +276,10 @@ async function showAttendees(eventId, eventName) {
     const wrap = document.createElement("div");
     wrap.className = "table-wrap";
     wrap.append(table);
-    dialogBody.replaceChildren(wrap);
+    const count = document.createElement("p");
+    count.className = "attendee-count";
+    count.append("Number of signed up: ", Object.assign(document.createElement("strong"), { textContent: rows.length }));
+    dialogBody.replaceChildren(count, wrap);
   } catch (err) {
     dialogBody.textContent = `Could not load attendees: ${err.message}`;
   }

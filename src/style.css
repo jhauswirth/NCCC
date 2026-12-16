@@ -32,3 +32,4 @@ table.results td a + a, table.results td a + br + a { margin-left: .5rem; }
 .dialog-close { border: 0; background: transparent; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; border-radius: .4rem; padding: 0 .4rem; }
 .dialog-close:hover { background: rgba(255, 255, 255, .15); }
 #attendees-body { padding: 1rem 1.25rem 1.25rem; }
+.attendee-count { margin: 0 0 .75rem; }
