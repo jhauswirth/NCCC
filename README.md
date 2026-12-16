@@ -29,10 +29,10 @@ pnpm preview
 
 ## Publish to GitHub Pages
 
-GitHub Pages serves the committed `site/` directory. To update it:
+GitHub Pages serves the committed `docs/` directory. To update it:
 
 ```sh
-# Build static files into ./site (replacing its previous contents)
+# Build static files into ./docs (replacing its previous contents)
 pnpm run publish
 ```
 
@@ -56,4 +56,4 @@ That proxy only exists in `pnpm dev` / `pnpm preview`; a deployed site needs an 
 | `src/main.js`   | Page scripts             |
 | `src/style.css` | Styles                   |
 | `vite.config.js` | Dev/preview proxy to the NCCC site |
-| `site/`         | Published build served by GitHub Pages (committed) |
+| `docs/`         | Published build served by GitHub Pages (committed) |
