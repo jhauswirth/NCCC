@@ -20,7 +20,16 @@
         <label for="member-select">Search for a person:</label>
         <input id="member-select" list="member-list" placeholder="Type to search..." autocomplete="off" />
         <datalist id="member-list"></datalist>
-        <div id="member-details" hidden></div>
+        <div class="segmented" role="tablist" aria-label="Members view">
+          <button type="button" role="tab" id="tab-events" aria-controls="panel-events" aria-selected="false" data-view="events">Events</button>
+          <button type="button" role="tab" id="tab-results" aria-controls="panel-results" aria-selected="true" data-view="results">Results</button>
+        </div>
+        <div id="panel-results" role="tabpanel" aria-labelledby="tab-results">
+          <div id="member-details" hidden></div>
+        </div>
+        <div id="panel-events" role="tabpanel" aria-labelledby="tab-events" hidden>
+          <iframe id="events-frame" title="Events for region RM" loading="lazy"></iframe>
+        </div>
       </section>
       <section id="contact">
         <h2>Contact</h2>

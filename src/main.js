@@ -155,3 +155,14 @@ select.addEventListener("input", async () => {
     if (request === latest) details.textContent = `Could not load results: ${err.message}`;
   }
 });
+
+// Events / Results view switcher. The Events iframe loads lazily on first use.
+const EVENTS_PAGE = `${SITE_PROGRAMS}ListEventsForRegion.php?regionCode=RM`;
+const tabs = [...document.querySelectorAll(".segmented [data-view]")];
+const frame = document.getElementById("events-frame");
+function showView(view) {
+  for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.view === view));
+  for (const v of ["events", "results"]) document.getElementById(`panel-${v}`).hidden = v !== view;
+  if (view === "events" && !frame.src) frame.src = EVENTS_PAGE;
+}
+for (const tab of tabs) tab.addEventListener("click", () => showView(tab.dataset.view));

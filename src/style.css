@@ -16,3 +16,11 @@ section { padding: 1.5rem 0; }
 table.results { border-collapse: collapse; width: 100%; font-size: .9rem; }
 table.results th, table.results td { border: 1px solid #ccc; padding: .35rem .6rem; text-align: left; white-space: nowrap; }
 table.results th { background: #f2f2f2; }
+
+.segmented { display: flex; width: fit-content; gap: .25rem; padding: .25rem; margin: 1rem 0; background: #eef2f7; border-radius: 999px; }
+.segmented button { border: 0; background: transparent; color: #4b5563; font: inherit; font-weight: 600; font-size: .9rem; padding: .45rem 1.25rem; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
+.segmented button:hover { color: #12355b; }
+.segmented button[aria-selected="true"] { background: #fff; color: #12355b; box-shadow: 0 1px 3px rgba(18, 53, 91, .25); }
+.segmented button:focus-visible { outline: 2px solid #12355b; outline-offset: 2px; }
+[role="tabpanel"][hidden] { display: none; }
+#events-frame { width: 100%; height: 75vh; min-height: 30rem; border: 1px solid #e5e7eb; border-radius: .75rem; background: #fff; }
