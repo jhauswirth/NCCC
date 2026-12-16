@@ -22,10 +22,9 @@
       </section>
       <section id="members">
         <h2>Members</h2>
-        <label for="member-select">Choose a person:</label>
-        <select id="member-select">
-          <option value="">-- Select a name --</option>
-        </select>
+        <label for="member-select">Search for a person:</label>
+        <input id="member-select" list="member-list" placeholder="Type to search..." autocomplete="off" />
+        <datalist id="member-list"></datalist>
         <iframe id="member-details" title="Event details" hidden></iframe>
       </section>
       <section id="about">

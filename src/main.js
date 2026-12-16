@@ -12,14 +12,18 @@ const frame = document.getElementById("member-details");
 const counts = {};
 for (const p of people) counts[p.name] = (counts[p.name] ?? 0) + 1;
 
+const list = document.getElementById("member-list");
+const byLabel = new Map(); // dropdown text -> NCCC number
 for (const p of people) {
   const label = counts[p.name] > 1 ? `${p.name} (${p.nccc})` : p.name;
-  select.add(new Option(label, p.nccc));
+  byLabel.set(label.toLowerCase(), p.nccc);
+  list.append(new Option(label));
 }
 
-select.addEventListener("change", () => {
-  if (select.value) {
-    frame.src = DETAIL_URL + encodeURIComponent(select.value);
+select.addEventListener("input", () => {
+  const nccc = byLabel.get(select.value.trim().toLowerCase());
+  if (nccc) {
+    frame.src = DETAIL_URL + encodeURIComponent(nccc);
     frame.hidden = false;
   } else {
     frame.removeAttribute("src");
