@@ -29,7 +29,7 @@ pnpm preview
 
 ## Member name dropdown
 
-The home page dropdown is populated from `src/names.json`, which is generated from the
+The home page dropdown is populated from `src/names.json` (name + NCCC number). Selecting a person shows their Event Details page from the NCCC site in an iframe below, which is generated from the
 [NCCC Men's Regional Points report](https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/PointsCalculations.php?action=mensRegionalPointsReport&region=RM).
 To refresh it from the live page:
 
