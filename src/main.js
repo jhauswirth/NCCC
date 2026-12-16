@@ -62,7 +62,30 @@ async function loadDetails(nccc) {
   return { headers, rows };
 }
 
-function renderTable(name, { headers, rows }) {
+// Fetch the region's events calendar once and map each sanction number to the
+// URL behind that event's "Results" button (events without results have none).
+const EVENTS_URL = "/nccc-api/ListEventsForRegion.php?regionCode=RM";
+const SITE_PROGRAMS = "https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/";
+let resultLinks;
+function loadResultLinks() {
+  resultLinks ??= (async () => {
+    const res = await fetch(EVENTS_URL);
+    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+    const links = new Map(); // sanction number -> absolute URL
+    for (const tr of doc.querySelectorAll("tr[align=center]")) {
+      const sanction = tr.querySelectorAll("td")[2]?.textContent.trim();
+      const button = [...tr.querySelectorAll("button")].find((b) => b.textContent.trim() === "Results");
+      const href = button?.getAttribute("onclick")?.match(/window\.open\("([^"]+)"/)?.[1];
+      if (sanction && href) links.set(sanction, new URL(href, SITE_PROGRAMS).href);
+    }
+    return links;
+  })();
+  resultLinks.catch(() => (resultLinks = undefined)); // retry next time
+  return resultLinks;
+}
+
+function renderTable(name, { headers, rows }, links) {
   details.replaceChildren();
   const h = document.createElement("h3");
   h.textContent = `Event details for ${name}`;
@@ -75,11 +98,32 @@ function renderTable(name, { headers, rows }) {
   const table = document.createElement("table");
   table.className = "results";
   const head = table.createTHead().insertRow();
-  for (const text of headers) head.append(Object.assign(document.createElement("th"), { textContent: text }));
+  const sanctionCol = headers.indexOf("Sanction Number");
+  for (const text of headers) {
+    const label = text === "Sanction Number" ? "Results" : text;
+    head.append(Object.assign(document.createElement("th"), { textContent: label }));
+  }
   const body = table.createTBody();
   for (const cells of rows) {
     const tr = body.insertRow();
-    for (const text of cells) tr.insertCell().textContent = text;
+    cells.forEach((text, i) => {
+      const td = tr.insertCell();
+      if (i !== sanctionCol) {
+        td.textContent = text;
+        return;
+      }
+      const url = links?.get(text);
+      if (url) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "Results";
+        td.append(a);
+      } else {
+        td.textContent = "—";
+      }
+    });
   }
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
@@ -99,8 +143,11 @@ select.addEventListener("input", async () => {
   details.hidden = false;
   details.textContent = "Loading…";
   try {
-    const data = await loadDetails(nccc);
-    if (request === latest) renderTable(select.value.trim(), data);
+    const [data, links] = await Promise.all([
+      loadDetails(nccc),
+      loadResultLinks().catch(() => undefined), // still show the table without links
+    ]);
+    if (request === latest) renderTable(select.value.trim(), data, links);
   } catch (err) {
     if (request === latest) details.textContent = `Could not load results: ${err.message}`;
   }
