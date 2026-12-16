@@ -1,4 +1,5 @@
-document.getElementById("year").textContent = new Date().getFullYear();
+const year = document.getElementById("year"); // the footer is currently commented out in index.html
+if (year) year.textContent = new Date().getFullYear();
 
 // Proxied to the NCCC site by vite.config.js in dev, or by the Cloudflare Worker in worker/ when
 // VITE_API_BASE is set (the NCCC site sends no CORS headers).
