@@ -46,7 +46,16 @@ The home page dropdown is built in the browser each time the page loads, by fetc
 and parsing out each name and NCCC number. Selecting a person fetches their Event Detail report the same way and shows it as a table.
 
 The NCCC site sends no CORS headers, so requests go through the `/nccc-api` proxy defined in `vite.config.js`.
-That proxy only exists in `pnpm dev` / `pnpm preview`; a deployed site needs an equivalent proxy or rewrite.
+That proxy only exists in `pnpm dev` / `pnpm preview`. The published site instead uses a Cloudflare Worker
+(`worker/`), whose URL is set in `.env.production` as `VITE_API_BASE`. To redeploy the Worker after changing it:
+
+```sh
+cd worker
+pnpm dlx wrangler login   # first time only
+pnpm dlx wrangler deploy
+```
+
+The Worker only serves the two NCCC pages the app uses, and only to `jhauswirth.github.io` and localhost.
 
 ## Project layout
 
@@ -56,4 +65,5 @@ That proxy only exists in `pnpm dev` / `pnpm preview`; a deployed site needs an 
 | `src/main.js`   | Page scripts             |
 | `src/style.css` | Styles                   |
 | `vite.config.js` | Dev/preview proxy to the NCCC site |
+| `worker/`       | Cloudflare Worker CORS proxy for the NCCC site |
 | `docs/`         | Published build served by GitHub Pages (committed) |

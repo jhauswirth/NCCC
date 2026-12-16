@@ -1,12 +1,14 @@
 document.getElementById("year").textContent = new Date().getFullYear();
 
-// Proxied to the NCCC site by vite.config.js (the site sends no CORS headers).
-const DETAIL_URL = "/nccc-api/PointsCalculations.php?action=detailReport&NCCCNumber=";
+// Proxied to the NCCC site by vite.config.js in dev, or by the Cloudflare Worker in worker/ when
+// VITE_API_BASE is set (the NCCC site sends no CORS headers).
+const API = import.meta.env.VITE_API_BASE || "/nccc-api";
+const DETAIL_URL = `${API}/PointsCalculations.php?action=detailReport&NCCCNumber=`;
 
 const select = document.getElementById("member-select");
 const details = document.getElementById("member-details");
 
-const REPORT_URL = "/nccc-api/PointsCalculations.php?action=mensRegionalPointsReport&region=RM";
+const REPORT_URL = `${API}/PointsCalculations.php?action=mensRegionalPointsReport&region=RM`;
 
 const list = document.getElementById("member-list");
 const byLabel = new Map(); // dropdown text -> NCCC number
@@ -64,7 +66,7 @@ async function loadDetails(nccc) {
 
 // Fetch the region's events calendar once and map each sanction number to the
 // URL behind that event's "Results" button (events without results have none).
-const EVENTS_URL = "/nccc-api/ListEventsForRegion.php?regionCode=RM";
+const EVENTS_URL = `${API}/ListEventsForRegion.php?regionCode=RM`;
 const SITE_PROGRAMS = "https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/";
 let resultLinks;
 function loadResultLinks() {
