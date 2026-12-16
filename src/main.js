@@ -151,6 +151,7 @@ select.addEventListener("input", async () => {
   const label = select.value.trim().toLowerCase();
   const nccc = byLabel.get(label);
   const request = ++latest;
+  updateEventHighlights();
   try {
     if (nccc) localStorage.setItem(STORAGE_KEY, select.value.trim());
     else if (!label) localStorage.removeItem(STORAGE_KEY);
@@ -212,6 +213,7 @@ function renderEvents({ headers, rows }) {
         const reg = links.find((a) => a.textContent === "Registration");
         const eventId = reg && new URL(reg.href).searchParams.get("eventId");
         if (eventId) {
+          tr.dataset.eventId = eventId;
           const a = linkTo("#", "Attendees", false);
           a.addEventListener("click", (e) => {
             e.preventDefault();
@@ -238,6 +240,43 @@ const dialogBody = document.getElementById("attendees-body");
 dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", (e) => e.target === dialog && dialog.close()); // backdrop click
 
+// Attendee lists are cached per event: the dialog and the Events-table highlighting share them.
+const attendeeRequests = new Map(); // eventId -> Promise<{ headers, rows }>
+const attendeeNumbers = new Map(); // eventId -> Set of lower-cased NCCC numbers, once loaded
+function getAttendees(eventId) {
+  if (!attendeeRequests.has(eventId)) {
+    const p = loadAttendees(eventId).then((data) => {
+      attendeeNumbers.set(eventId, new Set(data.rows.map((r) => r[2].toLowerCase())));
+      return data;
+    });
+    p.catch(() => attendeeRequests.delete(eventId)); // retry next time
+    attendeeRequests.set(eventId, p);
+  }
+  return attendeeRequests.get(eventId);
+}
+
+const currentNccc = () => byLabel.get(select.value.trim().toLowerCase())?.toLowerCase();
+
+// Green-highlight the Events rows whose attendee list includes the person in the search box.
+function updateEventHighlights() {
+  const mine = currentNccc();
+  for (const tr of eventsBox.querySelectorAll("tr[data-event-id]")) {
+    tr.classList.toggle("attending", !!mine && !!attendeeNumbers.get(tr.dataset.eventId)?.has(mine));
+  }
+}
+
+// Fetch every event's attendee list (a few at a time) so rows can be highlighted.
+async function prefetchAttendees() {
+  const ids = [...new Set([...eventsBox.querySelectorAll("tr[data-event-id]")].map((tr) => tr.dataset.eventId))];
+  const worker = async () => {
+    for (let id; (id = ids.shift()); ) {
+      try { await getAttendees(id); } catch {}
+      updateEventHighlights();
+    }
+  };
+  await Promise.all(Array.from({ length: 5 }, worker));
+}
+
 async function loadAttendees(eventId) {
   const res = await fetch(ENTRANTS_URL + encodeURIComponent(eventId));
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
@@ -262,8 +301,9 @@ async function showAttendees(eventId, eventName) {
   dialogBody.textContent = "Loading…";
   if (!dialog.open) dialog.showModal();
   try {
-    const { headers, rows } = await loadAttendees(eventId);
+    const { headers, rows } = await getAttendees(eventId);
     if (!rows.length) return void (dialogBody.textContent = "No attendees registered yet.");
+    const mine = currentNccc(); // NCCC number in the search box
     const table = document.createElement("table");
     table.className = "results";
     const head = table.createTHead().insertRow();
@@ -272,6 +312,7 @@ async function showAttendees(eventId, eventName) {
     for (const cells of rows) {
       const tr = body.insertRow();
       for (const text of cells) tr.insertCell().textContent = text;
+      if (mine && cells[2].toLowerCase() === mine) tr.className = "me";
     }
     const wrap = document.createElement("div");
     wrap.className = "table-wrap";
@@ -292,6 +333,8 @@ async function showEvents() {
   try {
     renderEvents(await loadEvents());
     eventsLoaded = true;
+    updateEventHighlights();
+    prefetchAttendees();
   } catch (err) {
     eventsBox.textContent = `Could not load events: ${err.message}`;
   }

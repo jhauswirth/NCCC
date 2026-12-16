@@ -33,3 +33,5 @@ table.results td a + a, table.results td a + br + a { margin-left: .5rem; }
 .dialog-close:hover { background: rgba(255, 255, 255, .15); }
 #attendees-body { padding: 1rem 1.25rem 1.25rem; }
 .attendee-count { margin: 0 0 .75rem; }
+table.results tr.me td { background: #fde047; font-weight: 600; }
+table.results tr.attending td { background: #bbf7d0; }
