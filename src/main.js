@@ -9,7 +9,10 @@ const DETAIL_URL = `${API}/PointsCalculations.php?action=detailReport&NCCCNumber
 const select = document.getElementById("member-select");
 const details = document.getElementById("member-details");
 
-const REPORT_URL = `${API}/PointsCalculations.php?action=mensRegionalPointsReport&region=RM`;
+// National men's and women's points reports; together they list every member.
+const REPORT_URLS = ["mens", "womens"].map(
+  (g) => `${API}/PointsCalculations.php?action=${g}NationalPointsReport`,
+);
 
 const list = document.getElementById("member-list");
 const byLabel = new Map(); // dropdown text -> NCCC number
@@ -22,14 +25,20 @@ async function loadPeople() {
   select.placeholder = "Loading members…";
   select.disabled = true;
   try {
-    const res = await fetch(REPORT_URL);
-    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
-    const people = new Map(); // NCCC number -> { name, nccc }
-    for (const tr of doc.querySelectorAll("tr[align=center]")) {
-      // Place, First, Last, NCCC Number, ...
-      const [, first, last, nccc] = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim());
-      if (first && last && nccc) people.set(nccc, { name: titleCase(`${first} ${last}`), nccc });
+    const docs = await Promise.all(
+      REPORT_URLS.map(async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        return new DOMParser().parseFromString(await res.text(), "text/html");
+      }),
+    );
+    const people = new Map(); // NCCC number -> { name, nccc }, merged across both reports
+    for (const doc of docs) {
+      for (const tr of doc.querySelectorAll("tr[align=center]")) {
+        // Place, First, Last, NCCC Number, ...
+        const [, first, last, nccc] = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim());
+        if (first && last && nccc) people.set(nccc, { name: titleCase(`${first} ${last}`), nccc });
+      }
     }
     const sorted = [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
     for (const p of sorted) {
@@ -77,27 +86,40 @@ async function loadDetails(nccc) {
   return { headers, rows };
 }
 
-// Fetch the region's events calendar once and map each sanction number to the
+// Fetch a region's events calendar once and map each sanction number to the
 // URL behind that event's "Results" button (events without results have none).
-const EVENTS_URL = `${API}/ListEventsForRegion.php?regionCode=RM`;
+// The region is the first 2 letters of a sanction number (e.g. RM-610-R17 -> RM).
+const eventsUrl = (region) => `${API}/ListEventsForRegion.php?regionCode=${encodeURIComponent(region)}`;
+const EVENTS_URL = eventsUrl("RM"); // the Events tab shows the RM calendar
 const SITE_PROGRAMS = "https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/";
-let resultLinks;
-function loadResultLinks() {
-  resultLinks ??= (async () => {
-    const res = await fetch(EVENTS_URL);
-    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
-    const links = new Map(); // sanction number -> absolute URL
-    for (const tr of doc.querySelectorAll("tr[align=center]")) {
-      const sanction = tr.querySelectorAll("td")[2]?.textContent.trim();
-      const button = [...tr.querySelectorAll("button")].find((b) => b.textContent.trim() === "Results");
-      const href = button?.getAttribute("onclick")?.match(/window\.open\("([^"]+)"/)?.[1];
-      if (sanction && href) links.set(sanction, new URL(href, SITE_PROGRAMS).href);
-    }
-    return links;
-  })();
-  resultLinks.catch(() => (resultLinks = undefined)); // retry next time
-  return resultLinks;
+const regionLinks = new Map(); // region -> Promise<Map<sanction, url>>
+function loadRegionLinks(region) {
+  if (!regionLinks.has(region)) {
+    const p = (async () => {
+      const res = await fetch(eventsUrl(region));
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+      const links = new Map(); // sanction number -> absolute URL
+      for (const tr of doc.querySelectorAll("tr[align=center]")) {
+        const sanction = tr.querySelectorAll("td")[2]?.textContent.trim();
+        const button = [...tr.querySelectorAll("button")].find((b) => b.textContent.trim() === "Results");
+        const href = button?.getAttribute("onclick")?.match(/window\.open\("([^"]+)"/)?.[1];
+        if (sanction && href) links.set(sanction, new URL(href, SITE_PROGRAMS).href);
+      }
+      return links;
+    })();
+    p.catch(() => regionLinks.delete(region)); // retry next time
+    regionLinks.set(region, p);
+  }
+  return regionLinks.get(region);
+}
+
+// Merged result links for every region that appears in the table's sanction numbers.
+async function loadResultLinks({ headers, rows }) {
+  const col = headers.indexOf("Sanction Number");
+  const regions = new Set(rows.map((r) => r[col]?.slice(0, 2).toUpperCase()).filter(Boolean));
+  const maps = await Promise.all([...regions].map((r) => loadRegionLinks(r).catch(() => new Map())));
+  return new Map(maps.flatMap((m) => [...m]));
 }
 
 function renderTable(name, { headers, rows }, links) {
@@ -163,10 +185,8 @@ select.addEventListener("input", async () => {
   details.hidden = false;
   details.textContent = "Loading…";
   try {
-    const [data, links] = await Promise.all([
-      loadDetails(nccc),
-      loadResultLinks().catch(() => undefined), // still show the table without links
-    ]);
+    const data = await loadDetails(nccc);
+    const links = await loadResultLinks(data).catch(() => undefined); // still show the table without links
     if (request === latest) renderTable(select.value.trim(), data, links);
   } catch (err) {
     if (request === latest) details.textContent = `Could not load results: ${err.message}`;

@@ -3,7 +3,7 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #1f2937; line-heigh
 .site-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: #12355b; }
 .site-header a { color: #fff; text-decoration: none; margin-left: 1.5rem; }
 .site-header .brand { font-weight: 700; font-size: 1.25rem; margin: 0; }
-main { max-width: 56rem; margin: 0 auto; padding: 0 1.5rem; }
+main { width: 100%; padding: 0 1.5rem; }
 .hero { text-align: center; padding: 5rem 0; }
 .hero h1 { font-size: 2.75rem; margin: 0 0 .5rem; }
 .button { display: inline-block; margin-top: 1rem; padding: .7rem 1.4rem; background: #12355b; color: #fff; border-radius: .4rem; text-decoration: none; }
