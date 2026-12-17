@@ -100,7 +100,9 @@ function loadDetails(nccc) {
 // Fetch a region's events calendar once and map each sanction number to the
 // URL behind that event's "Results" button (events without results have none).
 // The region is the first 2 letters of a sanction number (e.g. RM-610-R17 -> RM).
-const eventsUrl = (region) => `${API}/ListEventsForRegion.php?regionCode=${encodeURIComponent(region)}`;
+// With no region the page lists every region's events.
+const eventsUrl = (region) =>
+  `${API}/ListEventsForRegion.php${region ? `?regionCode=${encodeURIComponent(region)}` : ""}`;
 const SITE_PROGRAMS = "https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/";
 const regionLinks = new Map(); // region -> Promise<Map<sanction, url>>
 function loadRegionLinks(region) {
@@ -237,7 +239,7 @@ function loadEvents(region) {
   return eventRequests.get(region);
 }
 
-function renderEvents({ headers, rows }, region) {
+function renderEvents({ headers, rows }, region, box = eventsBox) {
   const table = document.createElement("table");
   table.className = "results";
   const head = table.createTHead().insertRow();
@@ -267,11 +269,11 @@ function renderEvents({ headers, rows }, region) {
     });
   }
   const h = document.createElement("h3");
-  h.textContent = `Events for the ${region} Region`;
+  h.textContent = region ? `Events for the ${region} Region` : "All Events";
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
   wrap.append(table);
-  eventsBox.replaceChildren(h, wrap);
+  box.replaceChildren(h, wrap);
 }
 
 // Attendees overlay: First Name, Last Name, NCCC Number for one event's registrations.
@@ -300,7 +302,7 @@ const currentNccc = () => byLabel.get(select.value.trim().toLowerCase())?.toLowe
 // Green-highlight the Events rows whose attendee list includes the person in the search box.
 function updateEventHighlights() {
   const mine = currentNccc();
-  for (const tr of eventsBox.querySelectorAll("tr[data-event-id]")) {
+  for (const tr of document.querySelectorAll("tr[data-event-id]")) {
     tr.classList.toggle("attending", !!mine && !!attendeeNumbers.get(tr.dataset.eventId)?.has(mine));
   }
 }
@@ -363,6 +365,23 @@ async function showAttendees(eventId, eventName) {
     dialogBody.replaceChildren(count, wrap);
   } catch (err) {
     dialogBody.textContent = `Could not load attendees: ${err.message}`;
+  }
+}
+
+// "Events" view: every region's events in one table (attendee lists aren't prefetched for it —
+// that would be ~1000 requests — but rows already known to include the person still turn green).
+const allBox = document.getElementById("all-events-table");
+let allToken = 0;
+async function showAllEvents() {
+  const token = ++allToken;
+  allBox.textContent = "Loading…";
+  try {
+    const data = await loadEvents("");
+    if (token !== allToken) return;
+    renderEvents(data, "", allBox);
+    updateEventHighlights();
+  } catch (err) {
+    if (token === allToken) allBox.textContent = `Could not load events: ${err.message}`;
   }
 }
 
@@ -429,7 +448,8 @@ async function showEvents() {
 const tabs = [...document.querySelectorAll(".segmented [data-view]")];
 function showView(view) {
   for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.view === view));
-  for (const v of ["events", "results"]) document.getElementById(`panel-${v}`).hidden = v !== view;
+  for (const v of ["all", "events", "results"]) document.getElementById(`panel-${v}`).hidden = v !== view;
+  if (view === "all") showAllEvents();
   if (view === "events") showEvents();
 }
 for (const tab of tabs) tab.addEventListener("click", () => showView(tab.dataset.view));
