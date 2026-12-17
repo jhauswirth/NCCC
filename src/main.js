@@ -147,7 +147,7 @@ function renderTable(name, { headers, rows }, links) {
   const head = table.createTHead().insertRow();
   const sanctionCol = headers.indexOf("Sanction Number");
   for (const text of headers) {
-    const label = text === "Sanction Number" ? "Results" : text;
+    const label = text === "Sanction Number" ? "Sanction Number Results" : text;
     head.append(Object.assign(document.createElement("th"), { textContent: label }));
   }
   const body = table.createTBody();
@@ -166,9 +166,9 @@ function renderTable(name, { headers, rows }, links) {
         a.target = "_blank";
         a.rel = "noopener";
         a.textContent = "Results";
-        td.append(a);
+        td.append(`${text} `, a); // e.g. "RM-610-008 Results"
       } else {
-        td.textContent = "—";
+        td.textContent = text || "—";
       }
     });
   }
