@@ -25,13 +25,14 @@ table.results th { background: #f2f2f2; }
 [role="tabpanel"][hidden] { display: none; }
 table.results td a + a, table.results td a + br + a { margin-left: .5rem; }
 
-#attendees-dialog { border: 0; border-radius: 1rem; padding: 0; width: min(36rem, calc(100vw - 2rem)); max-height: 80vh; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); color: inherit; }
+#attendees-dialog { border: 0; border-radius: 1rem; padding: 0; width: min(36rem, calc(100vw - 2rem)); max-height: 80vh; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); color: inherit; overflow: hidden; }
+#attendees-dialog[open] { display: flex; flex-direction: column; }
 #attendees-dialog::backdrop { background: rgba(18, 53, 91, .45); backdrop-filter: blur(2px); }
-.dialog-head { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.25rem; background: #12355b; color: #fff; position: sticky; top: 0; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.25rem; background: #12355b; color: #fff; flex: none; }
 .dialog-head h3 { margin: 0; font-size: 1.05rem; }
 .dialog-close { border: 0; background: transparent; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; border-radius: .4rem; padding: 0 .4rem; }
 .dialog-close:hover { background: rgba(255, 255, 255, .15); }
-#attendees-body { padding: 1rem 1.25rem 1.25rem; }
+#attendees-body { padding: 1rem 1.25rem 1.25rem; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .attendee-count { margin: 0 0 .75rem; }
 table.results tr.me td { background: #fde047; font-weight: 600; }
 table.results tr.attending td { background: #bbf7d0; }
