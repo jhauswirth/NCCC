@@ -381,9 +381,14 @@ const typeFilter = {
 };
 const regionFilter = {
   name: "Filter Regions",
+  // Google My Maps embeds shown under the chips when that region is the selected one.
+  maps: { RM: "https://www.google.com/maps/d/embed?mid=1e-9euQHYEeUgN_gvM8-RFC8o_R03uPI&ehbc=2E312F" },
+  single: true, // mutually exclusive: at most one region; none selected = no filtering
   // Only Sanction Numbers shaped like "XX-…" count; the chip is just those 2 characters.
   valueOf: (cells) => cells[2].textContent.trim().match(/^(\S{2})-/)?.[1].toUpperCase() ?? null,
 };
+
+let mapCollapsed = false; // the region map shows by default
 
 function addFilters(box, { rows }, filters) {
   if (!selectedByBox.has(box)) selectedByBox.set(box, new Map());
@@ -417,14 +422,21 @@ function addFilters(box, { rows }, filters) {
         b.className = "chip";
         b.append(value, Object.assign(document.createElement("span"), { className: "n", textContent: counts.get(value) }));
         b.addEventListener("click", () => {
-          selected.has(value) ? selected.delete(value) : selected.add(value);
+          const wasOn = selected.has(value);
+          if (filter.single) selected.clear();
+          wasOn ? selected.delete(value) : selected.add(value);
           apply();
         });
         return [value, b];
       });
     chips.append(...buttons.map(([, b]) => b));
     bar.append(label, chips);
-    return { filter, selected, buttons };
+    let mapBox;
+    if (filter.maps) {
+      mapBox = Object.assign(document.createElement("div"), { className: "filter-map", hidden: true });
+      bar.append(mapBox);
+    }
+    return { filter, selected, buttons, mapBox };
   });
   bar.append(status, clear);
   clear.addEventListener("click", () => {
@@ -442,6 +454,21 @@ function addFilters(box, { rows }, filters) {
       if (visible) shown++;
     });
     for (const g of groups) for (const [v, b] of g.buttons) b.setAttribute("aria-pressed", String(g.selected.has(v)));
+    for (const g of groups) {
+      if (!g.mapBox) continue;
+      const src = g.filter.maps[[...g.selected][0]];
+      g.mapBox.hidden = !src;
+      if (src && g.mapBox.querySelector("iframe")?.src !== new URL(src).href) {
+        // <details> gives an accessible show/hide toggle; the choice is remembered across re-renders.
+        const details = Object.assign(document.createElement("details"), { open: !mapCollapsed });
+        details.append(
+          Object.assign(document.createElement("summary"), { textContent: "Map" }),
+          Object.assign(document.createElement("iframe"), { src, title: "Region map", loading: "lazy" }),
+        );
+        details.addEventListener("toggle", () => (mapCollapsed = !details.open));
+        g.mapBox.replaceChildren(details);
+      }
+    }
     clear.hidden = !groups.some((g) => g.selected.size);
     status.textContent = `Showing ${shown} of ${trs.length} events`;
   }

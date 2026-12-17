@@ -48,3 +48,8 @@ table.results tr.attending td { background: #bbf7d0; }
 .chip-clear[hidden] { display: none; }
 table.results tr[hidden] { display: none; }
 .filter-label { font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4b5563; margin-bottom: .4rem; }
+.filter-map { margin: 0 0 1rem; }
+.filter-map[hidden] { display: none; }
+.filter-map summary { cursor: pointer; width: fit-content; font-size: .85rem; font-weight: 600; color: #12355b; margin-bottom: .5rem; padding: .15rem 0; }
+.filter-map summary:hover { text-decoration: underline; }
+.filter-map iframe { display: block; width: 100%; max-width: 40rem; height: 30rem; border: 0; border-radius: .75rem; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
