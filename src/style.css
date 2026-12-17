@@ -35,3 +35,15 @@ table.results td a + a, table.results td a + br + a { margin-left: .5rem; }
 .attendee-count { margin: 0 0 .75rem; }
 table.results tr.me td { background: #fde047; font-weight: 600; }
 table.results tr.attending td { background: #bbf7d0; }
+.type-filter { margin: .5rem 0 1rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.chip { border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-size: .85rem; padding: .25rem .8rem; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.chip:hover { border-color: #12355b; }
+.chip[aria-pressed="true"] { background: #12355b; border-color: #12355b; color: #fff; }
+.chip .n { margin-left: .4rem; opacity: .6; font-size: .8em; }
+.chip:focus-visible, .chip-clear:focus-visible { outline: 2px solid #12355b; outline-offset: 2px; }
+.filter-status { font-size: .85rem; color: #6b7280; margin-right: .75rem; }
+.chip-clear { border: 0; background: transparent; color: #12355b; font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; }
+.chip-clear[hidden] { display: none; }
+table.results tr[hidden] { display: none; }
+.filter-label { font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4b5563; margin-bottom: .4rem; }

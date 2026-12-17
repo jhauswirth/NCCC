@@ -371,6 +371,62 @@ async function showAttendees(eventId, eventName) {
 // "Events" view: every region's events in one table (attendee lists aren't prefetched for it —
 // that would be ~1000 requests — but rows already known to include the person still turn green).
 const allBox = document.getElementById("all-events-table");
+const selectedByBox = new WeakMap(); // table container -> Set of chosen Event Types (none chosen = show everything)
+
+// Multi-select chips, one per Event Type, that hide table rows of the other types.
+function addTypeFilter(box, { rows }) {
+  if (!selectedByBox.has(box)) selectedByBox.set(box, new Set());
+  const selectedTypes = selectedByBox.get(box);
+  const typeOf = (cells) => cells[0].textContent.trim() || "(none)";
+  const counts = new Map();
+  for (const cells of rows) counts.set(typeOf(cells), (counts.get(typeOf(cells)) ?? 0) + 1);
+  const types = [...counts.keys()].sort((a, b) => a.localeCompare(b));
+  for (const t of [...selectedTypes]) if (!counts.has(t)) selectedTypes.delete(t);
+
+  const bar = document.createElement("div");
+  bar.className = "type-filter";
+  const chips = document.createElement("div");
+  chips.className = "chips";
+  chips.setAttribute("role", "group");
+  chips.setAttribute("aria-label", "Filter by Event Type");
+  const status = document.createElement("span");
+  status.className = "filter-status";
+  const clear = Object.assign(document.createElement("button"), { type: "button", className: "chip-clear", textContent: "Clear" });
+
+  const buttons = types.map((type) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.append(type, Object.assign(document.createElement("span"), { className: "n", textContent: counts.get(type) }));
+    b.addEventListener("click", () => {
+      selectedTypes.has(type) ? selectedTypes.delete(type) : selectedTypes.add(type);
+      apply();
+    });
+    return [type, b];
+  });
+  chips.append(...buttons.map(([, b]) => b));
+  clear.addEventListener("click", () => {
+    selectedTypes.clear();
+    apply();
+  });
+  const label = Object.assign(document.createElement("div"), { className: "filter-label", textContent: "Filter Event Types" });
+  bar.append(label, chips, status, clear);
+  box.querySelector("h3").after(bar);
+
+  const trs = [...box.querySelectorAll("tbody tr")];
+  function apply() {
+    let shown = 0;
+    trs.forEach((tr, i) => {
+      const visible = !selectedTypes.size || selectedTypes.has(typeOf(rows[i]));
+      tr.hidden = !visible;
+      if (visible) shown++;
+    });
+    for (const [type, b] of buttons) b.setAttribute("aria-pressed", String(selectedTypes.has(type)));
+    clear.hidden = !selectedTypes.size;
+    status.textContent = `Showing ${shown} of ${trs.length} events`;
+  }
+  apply();
+}
 let allToken = 0;
 async function showAllEvents() {
   const token = ++allToken;
@@ -379,6 +435,7 @@ async function showAllEvents() {
     const data = await loadEvents("");
     if (token !== allToken) return;
     renderEvents(data, "", allBox);
+    addTypeFilter(allBox, data);
     updateEventHighlights();
   } catch (err) {
     if (token === allToken) allBox.textContent = `Could not load events: ${err.message}`;
@@ -422,6 +479,7 @@ async function showRegionEvents(token) {
     const data = await loadEvents(region);
     if (token !== eventsToken) return;
     renderEvents(data, region);
+    addTypeFilter(eventsBox, data);
     updateEventHighlights();
     prefetchAttendees();
   } catch (err) {
