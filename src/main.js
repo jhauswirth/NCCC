@@ -23,6 +23,20 @@ const DETAIL_URL = `${YEAR_API}/PointsCalculations.php?action=detailReport&NCCCN
 const select = document.getElementById("member-select");
 const details = document.getElementById("member-details");
 
+// Points reports are big, so each is fetched and parsed once and shared (member list + standings).
+const reportDocs = new Map(); // URL -> Promise<Document>
+function reportDoc(url) {
+  if (!reportDocs.has(url)) {
+    const p = fetch(url).then(async (res) => {
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      return new DOMParser().parseFromString(await res.text(), "text/html");
+    });
+    p.catch(() => reportDocs.delete(url)); // retry next time
+    reportDocs.set(url, p);
+  }
+  return reportDocs.get(url);
+}
+
 // National men's and women's points reports; together they list every member.
 const REPORT_URLS = ["mens", "womens"].map(
   (g) => `${YEAR_API}/PointsCalculations.php?action=${g}NationalPointsReport`,
@@ -39,13 +53,7 @@ async function loadPeople() {
   select.placeholder = "Loading members…";
   select.disabled = true;
   try {
-    const docs = await Promise.all(
-      REPORT_URLS.map(async (url) => {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-        return new DOMParser().parseFromString(await res.text(), "text/html");
-      }),
-    );
+    const docs = await Promise.all(REPORT_URLS.map(reportDoc));
     const people = new Map(); // NCCC number -> { name, nccc }, merged across both reports
     for (const doc of docs) {
       for (const tr of doc.querySelectorAll("tr[align=center]")) {
@@ -230,14 +238,61 @@ async function loadResultLinks({ headers, rows }) {
   return new Map(maps.flatMap((m) => [...m]));
 }
 
-function renderTable(name, { headers, rows }, links) {
+// A member's Place in the regional and national points reports. An NCCC number ending in L is a woman.
+// Each result carries the public report URL so the page can link to where the Place comes from.
+async function loadStandings(nccc) {
+  const gender = /L$/i.test(nccc) ? "womens" : "mens";
+  const region = nccc.slice(0, 2).toUpperCase();
+  const reports = {
+    regional: { label: `Regional Points Standing (${region})`, query: `action=${gender}RegionalPointsReport&region=${encodeURIComponent(region)}` },
+    national: { label: "National Points Standing", query: `action=${gender}NationalPointsReport` },
+  };
+  return Promise.all(
+    Object.values(reports).map(async ({ label, query }) => {
+      const url = `PointsCalculations.php?${query}`;
+      let place, total;
+      try {
+        const doc = await reportDoc(`${YEAR_API}/${url}`);
+        total = 0; // everyone ranked in this report
+        for (const tr of doc.querySelectorAll("tr[align=center]")) {
+          const [p, , , n] = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim());
+          if (!n) continue;
+          total++;
+          if (n.toLowerCase() === nccc.toLowerCase()) place = p;
+        }
+      } catch {
+        place = null; // report couldn't be loaded
+      }
+      return { label, place, total, href: SITE_PROGRAMS + url };
+    }),
+  );
+}
+
+function standingsEl(standings) {
+  const wrap = document.createElement("div");
+  wrap.className = "standings";
+  for (const { label, place, total, href } of standings ?? []) {
+    const item = document.createElement("div");
+    item.className = "standing";
+    const text = place ? `${place} / ${total}` : place === null ? "Unavailable" : "Not ranked";
+    const a = linkTo(href, text);
+    a.title = "Open the points report";
+    const value = document.createElement("div");
+    value.append(a);
+    item.append(Object.assign(document.createElement("span"), { className: "standing-label", textContent: label }), value);
+    wrap.append(item);
+  }
+  return wrap;
+}
+
+function renderTable(name, { headers, rows }, links, standings) {
   details.replaceChildren();
   const h = document.createElement("h3");
   h.textContent = `Event details for ${name}`;
   if (!rows.length) {
     const p = document.createElement("p");
     p.textContent = "No events found.";
-    details.append(h, p);
+    details.append(h, standingsEl(standings), p);
     return;
   }
   const table = document.createElement("table");
@@ -273,7 +328,7 @@ function renderTable(name, { headers, rows }, links) {
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
   wrap.append(table);
-  details.append(h, wrap);
+  details.append(h, standingsEl(standings), wrap);
 }
 
 let latest = 0;
@@ -297,8 +352,11 @@ select.addEventListener("input", async () => {
   details.textContent = "Loading…";
   try {
     const data = await loadDetails(nccc);
-    const links = await loadResultLinks(data).catch(() => undefined); // still show the table without links
-    if (request === latest) renderTable(select.value.trim(), data, links);
+    const [links, standings] = await Promise.all([
+      loadResultLinks(data).catch(() => undefined), // still show the table without links
+      loadStandings(nccc),
+    ]);
+    if (request === latest) renderTable(select.value.trim(), data, links, standings);
   } catch (err) {
     if (request === latest) details.textContent = `Could not load results: ${err.message}`;
   }

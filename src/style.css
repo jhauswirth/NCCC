@@ -74,3 +74,8 @@ table.results tr[hidden] { display: none; }
 .fav-chip:has(.fav-name[aria-pressed="true"]) { border-color: #12355b; background: #12355b; }
 .fav-chip:has(.fav-name[aria-pressed="true"]) .fav-remove { color: #cbd5e1; }
 .fav-chip:has(.fav-name[aria-pressed="true"]) .fav-remove:hover { color: #fff; }
+.standings { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0 0 1rem; }
+.standing { display: flex; flex-direction: column; gap: .15rem; padding: .6rem 1rem; min-width: 11rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: .75rem; }
+.standing-label { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4b5563; }
+.standing a { font-size: 1.5rem; font-weight: 700; color: #12355b; text-decoration: none; }
+.standing a:hover { text-decoration: underline; }
