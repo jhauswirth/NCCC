@@ -291,6 +291,11 @@ function renderEvents({ headers, rows }, region, box = eventsBox) {
 }
 
 // Attendees overlay: First Name, Last Name, NCCC Number for one event's registrations.
+const contactDialog = document.getElementById("contact-dialog");
+document.getElementById("contact-link").addEventListener("click", (e) => { e.preventDefault(); contactDialog.showModal(); });
+contactDialog.querySelector(".dialog-close").addEventListener("click", () => contactDialog.close());
+contactDialog.addEventListener("click", (e) => e.target === contactDialog && contactDialog.close());
+
 const dialog = document.getElementById("attendees-dialog");
 const dialogBody = document.getElementById("attendees-body");
 dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());

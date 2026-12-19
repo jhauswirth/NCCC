@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NCCC — Home</title>
+    <title>NCCC Points Dashboard</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="./">NCCC</a>
+      <a class="brand" href="./">NCCC Points Dashboard</a>
       <label class="year-picker">Year
         <select id="year-select" aria-label="Competition year">
           <option value="2026">2026</option>
@@ -17,7 +17,7 @@
       </label>
       <nav>
         <a href="#about">About</a>
-        <a href="#contact">Contact</a>
+        <a href="#contact" id="contact-link">Contact</a>
       </nav>
     </header>
     <main>
@@ -42,12 +42,17 @@
           <div id="events-table"></div>
         </div>
       </section>
-      <section id="contact">
-        <h2>Contact</h2>
-        <p>jeff.hauswirth@gmail.com</p>
-        <h2><a href="https://github.com/jhauswirth/NCCC/issues" target="_blank" rel="noopener">Feature Requests</a></h2>
-      </section>
     </main>
+    <dialog id="contact-dialog" aria-labelledby="contact-title">
+      <div class="dialog-head">
+        <h3 id="contact-title">Contact</h3>
+        <button type="button" class="dialog-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="dialog-content">
+        <p>jeff.hauswirth@gmail.com</p>
+        <p><a href="https://github.com/jhauswirth/NCCC/issues" target="_blank" rel="noopener">Feature Requests</a></p>
+      </div>
+    </dialog>
     <dialog id="attendees-dialog" aria-labelledby="attendees-title">
       <div class="dialog-head">
         <h3 id="attendees-title">Attendees</h3>
