@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NCCC Points Dashboard</title>
-    <script type="module" crossorigin src="./assets/index-BZTcl3Wp.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B8SYXUuq.css">
+    <script type="module" crossorigin src="./assets/index-CQGQ_itj.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BMW7sDWP.css">
   </head>
   <body>
     <header class="site-header">
@@ -26,7 +26,12 @@
         <h2>Members</h2>
         <label for="member-select">Search for a person:</label>
         <input id="member-select" list="member-list" placeholder="Type to search..." autocomplete="off" />
+        <button type="button" id="fav-toggle" class="fav-toggle" aria-pressed="false" title="Pick a person to add to favorites" aria-label="Add to favorites" disabled>&#9734;</button>
         <datalist id="member-list"></datalist>
+        <div class="favorites" aria-label="Favorites">
+          <div class="filter-label">Favorites</div>
+          <div id="favorites-list" class="chips"></div>
+        </div>
         <div class="segmented" role="tablist" aria-label="Members view">
           <button type="button" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" data-view="all">Events</button>
           <button type="button" role="tab" id="tab-events" aria-controls="panel-events" aria-selected="false" data-view="events">My Events</button>
