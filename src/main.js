@@ -4,14 +4,28 @@ if (year) year.textContent = new Date().getFullYear();
 // Proxied to the NCCC site by vite.config.js in dev, or by the Cloudflare Worker in worker/ when
 // VITE_API_BASE is set (the NCCC site sends no CORS headers).
 const API = import.meta.env.VITE_API_BASE || "/nccc-api";
-const DETAIL_URL = `${API}/PointsCalculations.php?action=detailReport&NCCCNumber=`;
+
+// Competition year, chosen in the header. Switching reloads the page so all cached data is refetched.
+const YEARS = ["2026", "2027"];
+const YEAR_KEY = "nccc.year";
+let YEAR = YEARS[0];
+try { const y = localStorage.getItem(YEAR_KEY); if (YEARS.includes(y)) YEAR = y; } catch {}
+const yearSelect = document.getElementById("year-select");
+yearSelect.value = YEAR;
+yearSelect.addEventListener("change", () => {
+  try { localStorage.setItem(YEAR_KEY, yearSelect.value); } catch {}
+  location.reload();
+});
+const YEAR_API = `${API}/${YEAR}`; // year-specific competition database
+
+const DETAIL_URL = `${YEAR_API}/PointsCalculations.php?action=detailReport&NCCCNumber=`;
 
 const select = document.getElementById("member-select");
 const details = document.getElementById("member-details");
 
 // National men's and women's points reports; together they list every member.
 const REPORT_URLS = ["mens", "womens"].map(
-  (g) => `${API}/PointsCalculations.php?action=${g}NationalPointsReport`,
+  (g) => `${YEAR_API}/PointsCalculations.php?action=${g}NationalPointsReport`,
 );
 
 const list = document.getElementById("member-list");
@@ -102,8 +116,8 @@ function loadDetails(nccc) {
 // The region is the first 2 letters of a sanction number (e.g. RM-610-R17 -> RM).
 // With no region the page lists every region's events.
 const eventsUrl = (region) =>
-  `${API}/ListEventsForRegion.php${region ? `?regionCode=${encodeURIComponent(region)}` : ""}`;
-const SITE_PROGRAMS = "https://www.corvettesnccc.org/NCCCCompetitionDatabase/2026/Programs/";
+  `${YEAR_API}/ListEventsForRegion.php${region ? `?regionCode=${encodeURIComponent(region)}` : ""}`;
+const SITE_PROGRAMS = `https://www.corvettesnccc.org/NCCCCompetitionDatabase/${YEAR}/Programs/`;
 const regionLinks = new Map(); // region -> Promise<Map<sanction, url>>
 function loadRegionLinks(region) {
   if (!regionLinks.has(region)) {
@@ -382,7 +396,11 @@ const typeFilter = {
 const regionFilter = {
   name: "Filter Regions",
   // Google My Maps embeds shown under the chips when that region is the selected one.
-  maps: { RM: "https://www.google.com/maps/d/embed?mid=1e-9euQHYEeUgN_gvM8-RFC8o_R03uPI&ehbc=2E312F" },
+  // Keyed by year, then region. Add the "2027" entries once those maps exist.
+  maps: {
+    2026: { RM: "https://www.google.com/maps/d/embed?mid=1e-9euQHYEeUgN_gvM8-RFC8o_R03uPI&ehbc=2E312F" },
+    2027: {},
+  }[YEAR],
   single: true, // mutually exclusive: at most one region; none selected = no filtering
   // Only Sanction Numbers shaped like "XX-…" count; the chip is just those 2 characters.
   valueOf: (cells) => cells[2].textContent.trim().match(/^(\S{2})-/)?.[1].toUpperCase() ?? null,

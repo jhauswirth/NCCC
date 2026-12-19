@@ -53,3 +53,5 @@ table.results tr[hidden] { display: none; }
 .filter-map summary { cursor: pointer; width: fit-content; font-size: .85rem; font-weight: 600; color: #12355b; margin-bottom: .5rem; padding: .15rem 0; }
 .filter-map summary:hover { text-decoration: underline; }
 .filter-map iframe { display: block; width: 100%; max-width: 40rem; height: 30rem; border: 0; border-radius: .75rem; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.year-picker { color: #fff; margin-left: auto; }
+.year-picker select { margin-left: .4rem; padding: .2rem .4rem; font-size: 1rem; }

@@ -9,10 +9,11 @@ const proxy = {
     changeOrigin: true,
     rewrite: (path) => path.replace(/^\/nccc-api/, "/NCCCOnlineRegistration/Programs"),
   },
+  // /nccc-api/<year>/Page.php -> that year's competition database.
   "/nccc-api": {
     target: "https://www.corvettesnccc.org",
     changeOrigin: true,
-    rewrite: (path) => path.replace(/^\/nccc-api/, "/NCCCCompetitionDatabase/2026/Programs"),
+    rewrite: (path) => path.replace(/^\/nccc-api\/(\d{4})/, "/NCCCCompetitionDatabase/$1/Programs"),
   },
 };
 
