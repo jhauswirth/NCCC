@@ -61,12 +61,94 @@ async function loadPeople() {
       list.append(new Option(label));
     }
     select.placeholder = "Type to search...";
+    updateFavorites();
     restoreSelection();
   } catch (err) {
     select.placeholder = `Could not load members: ${err.message}`;
   } finally {
     select.disabled = false;
   }
+}
+
+// Favorites: a saved list of people (stored as dropdown labels) shown as chips under the search box.
+const FAVORITES_KEY = "nccc.favorites";
+const favToggle = document.getElementById("fav-toggle");
+const favList = document.getElementById("favorites-list");
+let favorites = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY));
+  if (Array.isArray(saved)) favorites = saved.filter((x) => typeof x === "string");
+} catch {}
+const saveFavorites = () => {
+  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites)); } catch {}
+};
+// The dropdown label of the person currently in the search box, if it's a real member.
+const currentLabel = () => {
+  const label = select.value.trim();
+  return byLabel.has(label.toLowerCase()) ? label : null;
+};
+const isFavorite = (label) => favorites.some((f) => f.toLowerCase() === label.toLowerCase());
+
+function chooseMember(label) {
+  select.value = label;
+  select.dispatchEvent(new Event("input"));
+}
+
+// Keep the star button and the chips' highlight in step with the search box and the saved list.
+function updateFavorites() {
+  const label = currentLabel();
+  const on = !!label && isFavorite(label);
+  favToggle.disabled = !label;
+  favToggle.setAttribute("aria-pressed", String(on));
+  favToggle.textContent = on ? "★" : "☆";
+  const text = !label ? "Pick a person to add to favorites" : on ? "Remove from favorites" : "Add to favorites";
+  favToggle.title = text;
+  favToggle.setAttribute("aria-label", text);
+
+  favList.replaceChildren();
+  const known = favorites.filter((f) => byLabel.has(f.toLowerCase())); // list is empty until members load
+  if (!known.length) {
+    favList.append(Object.assign(document.createElement("span"), {
+      className: "filter-status",
+      textContent: favorites.length ? "Loading…" : "No favorites yet. Pick a person and click the star to save them here.",
+    }));
+    return;
+  }
+  for (const f of known) {
+    const chip = document.createElement("span");
+    chip.className = "fav-chip";
+    const name = Object.assign(document.createElement("button"), { type: "button", className: "fav-name", textContent: f });
+    name.setAttribute("aria-pressed", String(label?.toLowerCase() === f.toLowerCase()));
+    name.addEventListener("click", () => chooseMember(f));
+    const remove = Object.assign(document.createElement("button"), { type: "button", className: "fav-remove", textContent: "×" });
+    remove.setAttribute("aria-label", `Remove ${f} from favorites`);
+    remove.title = "Remove from favorites";
+    remove.addEventListener("click", () => {
+      favorites = favorites.filter((x) => x !== f);
+      saveFavorites();
+      updateFavorites();
+    });
+    chip.append(name, remove);
+    favList.append(chip);
+  }
+}
+favToggle.addEventListener("click", () => {
+  const label = currentLabel();
+  if (!label) return;
+  favorites = isFavorite(label) ? favorites.filter((f) => f.toLowerCase() !== label.toLowerCase()) : [...favorites, label];
+  saveFavorites();
+  updateFavorites();
+});
+updateFavorites();
+
+// Tab labels follow the selected person: "Ron Bauer's Events" / "Ron Bauer's Results" ("My …" when nobody is chosen).
+// While the box holds a half-typed name the labels are left as they were.
+function updateTabLabels() {
+  const label = currentLabel();
+  if (!label && select.value.trim()) return;
+  const owner = label ? `${label.replace(/\s*\([^)]*\)\s*$/, "")}'s` : "My";
+  document.getElementById("tab-events").textContent = `${owner} Events`;
+  document.getElementById("tab-results").textContent = `${owner} Results`;
 }
 
 // Remember the chosen person across reloads (the list is still fully populated).
@@ -199,6 +281,8 @@ select.addEventListener("input", async () => {
   const label = select.value.trim().toLowerCase();
   const nccc = byLabel.get(label);
   const request = ++latest;
+  updateFavorites();
+  updateTabLabels();
   updateEventHighlights();
   if (!document.getElementById("panel-events").hidden) showEvents();
   try {
