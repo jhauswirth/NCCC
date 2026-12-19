@@ -412,12 +412,17 @@ const regionFilter = {
 };
 
 let mapCollapsed = false; // the region map shows by default
+let filtersCollapsed = false; // the filter groups show by default
 
 function addFilters(box, { rows }, filters) {
   if (!selectedByBox.has(box)) selectedByBox.set(box, new Map());
   const saved = selectedByBox.get(box);
   const bar = document.createElement("div");
   bar.className = "type-filter";
+  // Collapsible "Filters" section holding every group; the choice is remembered across re-renders.
+  const panel = Object.assign(document.createElement("details"), { className: "filters-panel", open: !filtersCollapsed });
+  panel.append(Object.assign(document.createElement("summary"), { textContent: "Filters" }));
+  panel.addEventListener("toggle", () => (filtersCollapsed = !panel.open));
   const status = document.createElement("span");
   status.className = "filter-status";
   const clear = Object.assign(document.createElement("button"), { type: "button", className: "chip-clear", textContent: "Clear" });
@@ -453,15 +458,15 @@ function addFilters(box, { rows }, filters) {
         return [value, b];
       });
     chips.append(...buttons.map(([, b]) => b));
-    bar.append(label, chips);
+    panel.append(label, chips);
     let mapBox;
     if (filter.maps) {
       mapBox = Object.assign(document.createElement("div"), { className: "filter-map", hidden: true });
-      bar.append(mapBox);
+      panel.append(mapBox);
     }
     return { filter, selected, buttons, mapBox };
   });
-  bar.append(status, clear);
+  bar.append(panel, status, clear);
   clear.addEventListener("click", () => {
     for (const g of groups) g.selected.clear();
     apply();
