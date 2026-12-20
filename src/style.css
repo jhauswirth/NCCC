@@ -25,9 +25,9 @@ table.results th { background: #f2f2f2; }
 [role="tabpanel"][hidden] { display: none; }
 table.results td a + a, table.results td a + br + a { margin-left: .5rem; }
 
-#attendees-dialog, #contact-dialog { border: 0; border-radius: 1rem; padding: 0; width: min(36rem, calc(100vw - 2rem)); max-height: 80vh; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); color: inherit; overflow: hidden; }
-#attendees-dialog[open], #contact-dialog[open] { display: flex; flex-direction: column; }
-#attendees-dialog::backdrop, #contact-dialog::backdrop { background: rgba(18, 53, 91, .45); backdrop-filter: blur(2px); }
+#attendees-dialog, #contact-dialog, #region-map-dialog { border: 0; border-radius: 1rem; padding: 0; width: min(36rem, calc(100vw - 2rem)); max-height: 80vh; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); color: inherit; overflow: hidden; }
+#attendees-dialog[open], #contact-dialog[open], #region-map-dialog[open] { display: flex; flex-direction: column; }
+#attendees-dialog::backdrop, #contact-dialog::backdrop, #region-map-dialog::backdrop { background: rgba(18, 53, 91, .45); backdrop-filter: blur(2px); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.25rem; background: #12355b; color: #fff; flex: none; }
 .dialog-head h3 { margin: 0; font-size: 1.05rem; }
 .dialog-close { border: 0; background: transparent; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; border-radius: .4rem; padding: 0 .4rem; }
@@ -82,3 +82,10 @@ table.results tr[hidden] { display: none; }
 .chip.signed-up { background: #fde047; border-color: #eab308; color: #1f2937; }
 .chip.signed-up[aria-pressed="true"] { background: #12355b; border-color: #fde047; color: #fff; box-shadow: 0 0 0 2px #fde047; }
 .filter-hint { margin: 0 0 .5rem; font-size: .8rem; color: #6b7280; }
+#region-map-dialog { width: min(60rem, calc(100vw - 2rem)); max-height: 90vh; }
+#region-map-dialog .dialog-content { overflow: auto; padding: .75rem; }
+#region-map-img { display: block; width: 100%; height: auto; }
+.info-btn { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; margin-left: .35rem; padding: 0; vertical-align: middle; border: 1px solid #cbd5e1; border-radius: 50%; background: #fff; color: #12355b; cursor: pointer; transition: background .15s, border-color .15s; }
+.info-btn:hover { background: #eef2f7; border-color: #12355b; }
+.info-btn:focus-visible { outline: 2px solid #12355b; outline-offset: 2px; }
+.info-btn svg { width: .9rem; height: .9rem; }

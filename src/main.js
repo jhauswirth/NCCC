@@ -1,3 +1,4 @@
+import regionMapUrl from "./region-map.png";
 const year = document.getElementById("year"); // the footer is currently commented out in index.html
 if (year) year.textContent = new Date().getFullYear();
 
@@ -540,6 +541,7 @@ const typeFilter = {
 };
 const regionFilter = {
   name: "Filter Regions",
+  info: "region-map", // adds an icon after the label that pops up the region map image
   // Google My Maps embeds shown under the chips when that region is the selected one.
   // Keyed by year, then region. Add the "2027" entries once those maps exist.
   maps: {
@@ -553,6 +555,28 @@ const regionFilter = {
 
 let mapCollapsed = false; // the region map shows by default
 let filtersCollapsed = false; // the filter groups show by default
+
+// Region map pop-up (the image is only loaded the first time it's opened).
+const regionMapDialog = document.getElementById("region-map-dialog");
+regionMapDialog.querySelector(".dialog-close").addEventListener("click", () => regionMapDialog.close());
+regionMapDialog.addEventListener("click", (e) => e.target === regionMapDialog && regionMapDialog.close());
+function openRegionMap() {
+  const img = document.getElementById("region-map-img");
+  if (!img.getAttribute("src")) img.src = regionMapUrl;
+  regionMapDialog.showModal();
+}
+
+// A small round map-icon button that opens a pop-up.
+function infoButton(title, onClick) {
+  const b = Object.assign(document.createElement("button"), { type: "button", className: "info-btn", title });
+  b.setAttribute("aria-label", title);
+  b.setAttribute("aria-haspopup", "dialog");
+  b.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 7 9 4Z"/><path d="M9 4v13M15 7v12.5"/></svg>';
+  b.addEventListener("click", onClick);
+  return b;
+}
 
 function addFilters(box, { rows }, filters) {
   if (!selectedByBox.has(box)) selectedByBox.set(box, new Map());
@@ -581,6 +605,7 @@ function addFilters(box, { rows }, filters) {
     for (const v of [...selected]) if (!counts.has(v)) selected.delete(v);
 
     const label = Object.assign(document.createElement("div"), { className: "filter-label", textContent: filter.name });
+    if (filter.info) label.append(infoButton("Show the region map", openRegionMap));
     const chips = document.createElement("div");
     chips.className = "chips";
     chips.setAttribute("role", "group");
