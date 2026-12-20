@@ -285,6 +285,54 @@ function standingsEl(standings) {
   return wrap;
 }
 
+// "Columns" menu above a table: a checkbox per column to hide/show it. Hidden column names are saved
+// per table kind in localStorage, so the choice persists (new columns default to shown).
+function columnMenu(wrap, kind) {
+  const key = `nccc.hiddenColumns.${kind}`;
+  const table = wrap.querySelector("table");
+  const names = [...table.tHead.rows[0].cells].map((th) => th.textContent.trim());
+  let hidden = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved)) hidden = new Set(saved);
+  } catch {}
+
+  const menu = Object.assign(document.createElement("details"), { className: "col-menu" });
+  const summary = Object.assign(document.createElement("summary"), { textContent: "Columns" });
+  const list = Object.assign(document.createElement("div"), { className: "col-list" });
+  const boxes = names.map((name, i) => {
+    const label = document.createElement("label");
+    const cb = Object.assign(document.createElement("input"), { type: "checkbox", checked: !hidden.has(name) });
+    cb.addEventListener("change", () => {
+      cb.checked ? hidden.delete(name) : hidden.add(name);
+      apply();
+    });
+    label.append(cb, ` ${name}`);
+    list.append(label);
+    return cb;
+  });
+  const showAll = Object.assign(document.createElement("button"), { type: "button", className: "chip-clear", textContent: "Show all" });
+  showAll.addEventListener("click", () => {
+    hidden.clear();
+    apply();
+  });
+  list.append(showAll);
+  menu.append(summary, list);
+
+  function apply() {
+    for (const row of table.rows) [...row.cells].forEach((c, i) => (c.hidden = hidden.has(names[i])));
+    boxes.forEach((cb, i) => (cb.checked = !hidden.has(names[i])));
+    showAll.hidden = !hidden.size;
+    try { localStorage.setItem(key, JSON.stringify([...hidden])); } catch {}
+  }
+  apply();
+  return menu;
+}
+// Close an open Columns menu when clicking elsewhere.
+document.addEventListener("click", (e) => {
+  for (const m of document.querySelectorAll(".col-menu[open]")) if (!m.contains(e.target)) m.open = false;
+});
+
 function renderTable(name, { headers, rows }, links, standings) {
   details.replaceChildren();
   const h = document.createElement("h3");
@@ -328,7 +376,7 @@ function renderTable(name, { headers, rows }, links, standings) {
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
   wrap.append(table);
-  details.append(h, standingsEl(standings), wrap);
+  details.append(h, standingsEl(standings), columnMenu(wrap, "results"), wrap);
 }
 
 let latest = 0;
@@ -427,7 +475,7 @@ function renderEvents({ headers, rows }, region, box) {
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
   wrap.append(table);
-  box.replaceChildren(h, wrap);
+  box.replaceChildren(h, columnMenu(wrap, "events"), wrap);
 }
 
 // Attendees overlay: First Name, Last Name, NCCC Number for one event's registrations.
