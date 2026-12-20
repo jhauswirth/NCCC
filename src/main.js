@@ -370,7 +370,9 @@ function renderTable(name, { headers, rows }, links, standings) {
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
   wrap.append(table);
-  details.append(h, standingsEl(standings), columnMenu(wrap, "results"), wrap);
+  const standingsBox = standingsEl(standings);
+  details.append(h, standingsBox, columnMenu(wrap, "results"), wrap);
+  addFilters(details, { headers, rows }, [typeFilter, regionFilter], standingsBox, false);
 }
 
 let latest = 0;
@@ -579,7 +581,7 @@ const selectedByBox = new WeakMap(); // table container -> Map(filter name -> Se
 // that has a selection (any of the chosen values within a group).
 const typeFilter = {
   name: "Filter Event Types",
-  valueOf: (cells) => cells[0].textContent.trim() || "(none)",
+  valueOf: (cells, headers) => cellText(cells, headers, "Event Type") || "(none)",
 };
 const regionFilter = {
   name: "Filter Regions",
@@ -592,7 +594,7 @@ const regionFilter = {
   }[YEAR],
   single: true, // mutually exclusive: at most one region; none selected = no filtering
   // Only Sanction Numbers shaped like "XX-…" count; the chip is just those 2 characters.
-  valueOf: (cells) => cells[2].textContent.trim().match(/^(\S{2})-/)?.[1].toUpperCase() ?? null,
+  valueOf: (cells, headers) => cellText(cells, headers, "Sanction Number").match(/^(\S{2})-/)?.[1].toUpperCase() ?? null,
 };
 
 let mapCollapsed = false; // the region map shows by default
@@ -620,17 +622,24 @@ function infoButton(title, onClick) {
   return b;
 }
 
-function addFilters(box, { rows }, filters) {
+// Text of a row's cell by column name; rows are DOM cells on the Events tab and plain strings on My Results.
+function cellText(cells, headers, name) {
+  const cell = cells[headers.indexOf(name)];
+  return (typeof cell === "string" ? cell : cell?.textContent ?? "").trim();
+}
+
+// anchor: the element the filter bar is inserted after (defaults to the heading); signedUpHint: show the yellow-chip legend.
+function addFilters(box, { headers, rows }, filters, anchor = box.querySelector("h3"), signedUpHint = true) {
   if (!selectedByBox.has(box)) selectedByBox.set(box, new Map());
   const saved = selectedByBox.get(box);
   const bar = document.createElement("div");
   bar.className = "type-filter";
   // Collapsible "Filters" section holding every group; the choice is remembered across re-renders.
   const panel = Object.assign(document.createElement("details"), { className: "filters-panel", open: !filtersCollapsed });
-  panel.append(
-    Object.assign(document.createElement("summary"), { textContent: "Filters" }),
-    Object.assign(document.createElement("p"), { className: "filter-hint", textContent: "Yellow = the selected person is signed up." }),
-  );
+  panel.append(Object.assign(document.createElement("summary"), { textContent: "Filters" }));
+  if (signedUpHint) {
+    panel.append(Object.assign(document.createElement("p"), { className: "filter-hint", textContent: "Yellow = the selected person is signed up." }));
+  }
   panel.addEventListener("toggle", () => (filtersCollapsed = !panel.open));
   const status = document.createElement("span");
   status.className = "filter-status";
@@ -639,7 +648,7 @@ function addFilters(box, { rows }, filters) {
   const groups = filters.map((filter) => {
     const counts = new Map();
     for (const cells of rows) {
-      const v = filter.valueOf(cells);
+      const v = filter.valueOf(cells, headers);
       if (v !== null) counts.set(v, (counts.get(v) ?? 0) + 1);
     }
     if (!saved.has(filter.name)) saved.set(filter.name, new Set());
@@ -681,13 +690,13 @@ function addFilters(box, { rows }, filters) {
     for (const g of groups) g.selected.clear();
     apply();
   });
-  box.querySelector("h3").after(bar);
+  anchor.after(bar);
 
   const trs = [...box.querySelectorAll("tbody tr")];
   function apply() {
     let shown = 0;
     trs.forEach((tr, i) => {
-      const visible = groups.every((g) => !g.selected.size || g.selected.has(g.filter.valueOf(rows[i])));
+      const visible = groups.every((g) => !g.selected.size || g.selected.has(g.filter.valueOf(rows[i], headers)));
       tr.hidden = !visible;
       if (visible) shown++;
     });
@@ -716,7 +725,7 @@ function addFilters(box, { rows }, filters) {
     for (const g of groups) {
       const mine = new Set();
       trs.forEach((tr, i) => {
-        if (tr.classList.contains("attending")) mine.add(g.filter.valueOf(rows[i]));
+        if (tr.classList.contains("attending")) mine.add(g.filter.valueOf(rows[i], headers));
       });
       for (const [v, b] of g.buttons) b.classList.toggle("signed-up", mine.has(v));
     }
@@ -747,3 +756,18 @@ function showView(view) {
   if (view === "all") showAllEvents();
 }
 for (const tab of tabs) tab.addEventListener("click", () => showView(tab.dataset.view));
+
+// Size each table frame to end at the bottom of the window, so its horizontal scrollbar stays in view
+// however tall or short the window is (CSS alone can't know how far down the page the frame starts).
+function fitTableFrames() {
+  const minHeight = 15 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  for (const wrap of document.querySelectorAll(".table-wrap")) {
+    if (wrap.closest("#attendees-body") || !wrap.offsetParent) continue; // overlay scrolls itself; skip hidden tabs
+    const top = wrap.getBoundingClientRect().top + window.scrollY; // position on the page, not the screen
+    const height = `${Math.max(minHeight, Math.floor(window.innerHeight - top - 16))}px`;
+    if (wrap.style.maxHeight !== height) wrap.style.maxHeight = height;
+  }
+}
+window.addEventListener("resize", fitTableFrames);
+// Content above the tables changes size (new tables, filters/map/columns opening, tab switches).
+new ResizeObserver(fitTableFrames).observe(document.querySelector("main"));
