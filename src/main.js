@@ -177,15 +177,9 @@ async function fetchDetails(nccc) {
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const clean = (el) => el.textContent.trim(); // trim() also strips &nbsp;
-  const allHeaders = [...doc.querySelectorAll("table tr th")].map(clean);
-  // Identity columns are already shown in the dropdown; Entrant Type isn't wanted.
-  const skip = new Set(
-    ["First Name", "Last Name", "NCCC Number", "Entrant Type"].map((h) => allHeaders.indexOf(h)),
-  );
-  const keep = (_, i) => !skip.has(i);
-  const headers = allHeaders.filter(keep);
+  const headers = [...doc.querySelectorAll("table tr th")].map(clean);
   const rows = [...doc.querySelectorAll("table tr")]
-    .map((tr) => [...tr.querySelectorAll("td")].map(clean).filter(keep))
+    .map((tr) => [...tr.querySelectorAll("td")].map(clean))
     .filter((cells) => cells.length);
   return { headers, rows };
 }
