@@ -47,12 +47,12 @@ A single-page dashboard over the public [NCCC Competition Database](https://www.
 Everything is fetched and parsed in the browser; there is no backend of our own.
 
 - **Year picker** (header): choose the competition year (2026 / 2027). The choice is saved and the page reloads so all cached data is refetched.
-- **Search for a person**: the dropdown is built from the national men's and women's points reports
+- **Name**: the dropdown is built from the national men's and women's points reports
   (`mensNationalPointsReport` + `womensNationalPointsReport`), merged, de-duplicated by NCCC number and sorted by name.
   The selected person is remembered across reloads.
 - **Favorites**: the star button next to the search box adds or removes the selected person from a favorites list shown as
   chips under the box. Click a chip to switch to that person; the x removes it. Saved in `localStorage` (`nccc.favorites`).
-- **Tabs**: *Events*, *\<Name\>'s Events* and *\<Name\>'s Results* ("My ..." when nobody is selected).
+- **Tabs**: *Events* and *\<Name\>'s Results* ("My Results" when nobody is selected).
 
 ### Events
 
@@ -61,13 +61,9 @@ Registration, Results and Attendees links.
 
 - **Filter Event Types**: multi-select chips; **Filter Regions**: single-select chips built from the 2-letter prefix of each Sanction Number
   (selecting none means no filtering). Selecting RM also shows a Google My Maps embed that can be collapsed.
-- Rows turn green when the person in the search box is on that event's attendee list (only for attendee lists already loaded on this tab).
-
-### \<Name\>'s Events
-
-The same table for the regions the selected person has results in (one chip per region code, home region first), with the Event Types filter.
-All of a region's attendee lists are fetched in the background so rows where the person is registered turn green.
-**Attendees** opens an overlay of First Name / Last Name / NCCC Number (sorted by last name, the selected person highlighted yellow, with a count).
+- Every event's attendee list is fetched in the background (about 50 registrations). Rows where the person is
+  signed up turn green, and the region and event-type chips for those events turn **yellow**.
+- **Attendees** opens an overlay of First Name / Last Name / NCCC Number (sorted by last name, the selected person highlighted yellow, with a count).
 
 ### \<Name\>'s Results
 

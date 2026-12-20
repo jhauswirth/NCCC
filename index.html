@@ -23,7 +23,7 @@
     <main>
       <section id="members">
         <h2>Members</h2>
-        <label for="member-select">Search for a person:</label>
+        <label for="member-select">Name:</label>
         <input id="member-select" list="member-list" placeholder="Type to search..." autocomplete="off" />
         <button type="button" id="fav-toggle" class="fav-toggle" aria-pressed="false" title="Pick a person to add to favorites" aria-label="Add to favorites" disabled>&#9734;</button>
         <datalist id="member-list"></datalist>
@@ -33,7 +33,6 @@
         </div>
         <div class="segmented" role="tablist" aria-label="Members view">
           <button type="button" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="false" data-view="all">Events</button>
-          <button type="button" role="tab" id="tab-events" aria-controls="panel-events" aria-selected="false" data-view="events">My Events</button>
           <button type="button" role="tab" id="tab-results" aria-controls="panel-results" aria-selected="true" data-view="results">My Results</button>
         </div>
         <div id="panel-results" role="tabpanel" aria-labelledby="tab-results">
@@ -41,10 +40,6 @@
         </div>
         <div id="panel-all" role="tabpanel" aria-labelledby="tab-all" hidden>
           <div id="all-events-table"></div>
-        </div>
-        <div id="panel-events" role="tabpanel" aria-labelledby="tab-events" hidden>
-          <div id="region-tabs" class="segmented" role="tablist" aria-label="Region"></div>
-          <div id="events-table"></div>
         </div>
       </section>
     </main>

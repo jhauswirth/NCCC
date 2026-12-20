@@ -79,3 +79,6 @@ table.results tr[hidden] { display: none; }
 .standing-label { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #4b5563; }
 .standing a { font-size: 1.5rem; font-weight: 700; color: #12355b; text-decoration: none; }
 .standing a:hover { text-decoration: underline; }
+.chip.signed-up { background: #fde047; border-color: #eab308; color: #1f2937; }
+.chip.signed-up[aria-pressed="true"] { background: #12355b; border-color: #fde047; color: #fff; box-shadow: 0 0 0 2px #fde047; }
+.filter-hint { margin: 0 0 .5rem; font-size: .8rem; color: #6b7280; }

@@ -149,13 +149,12 @@ favToggle.addEventListener("click", () => {
 });
 updateFavorites();
 
-// Tab labels follow the selected person: "Ron Bauer's Events" / "Ron Bauer's Results" ("My …" when nobody is chosen).
+// The Results tab label follows the selected person: "Ron Bauer's Results" ("My Results" when nobody is chosen).
 // While the box holds a half-typed name the labels are left as they were.
 function updateTabLabels() {
   const label = currentLabel();
   if (!label && select.value.trim()) return;
   const owner = label ? `${label.replace(/\s*\([^)]*\)\s*$/, "")}'s` : "My";
-  document.getElementById("tab-events").textContent = `${owner} Events`;
   document.getElementById("tab-results").textContent = `${owner} Results`;
 }
 
@@ -339,7 +338,6 @@ select.addEventListener("input", async () => {
   updateFavorites();
   updateTabLabels();
   updateEventHighlights();
-  if (!document.getElementById("panel-events").hidden) showEvents();
   try {
     if (nccc) localStorage.setItem(STORAGE_KEY, select.value.trim());
     else if (!label) localStorage.removeItem(STORAGE_KEY);
@@ -363,7 +361,6 @@ select.addEventListener("input", async () => {
 });
 
 // Events view: rebuild the NCCC events calendar table in our own style.
-const eventsBox = document.getElementById("events-table");
 const ENTRANTS_URL = `${API}/ListEntrantsForRegistration.php?eventId=`;
 const linkTo = (href, text, external = true) => {
   const a = Object.assign(document.createElement("a"), { href, textContent: text });
@@ -395,7 +392,7 @@ function loadEvents(region) {
   return eventRequests.get(region);
 }
 
-function renderEvents({ headers, rows }, region, box = eventsBox) {
+function renderEvents({ headers, rows }, region, box) {
   const table = document.createElement("table");
   table.className = "results";
   const head = table.createTHead().insertRow();
@@ -466,11 +463,12 @@ function updateEventHighlights() {
   for (const tr of document.querySelectorAll("tr[data-event-id]")) {
     tr.classList.toggle("attending", !!mine && !!attendeeNumbers.get(tr.dataset.eventId)?.has(mine));
   }
+  allBox.markSignedUp?.(); // yellow filter chips for the regions / event types the person is signed up for
 }
 
 // Fetch every event's attendee list (a few at a time) so rows can be highlighted.
 async function prefetchAttendees() {
-  const ids = [...new Set([...eventsBox.querySelectorAll("tr[data-event-id]")].map((tr) => tr.dataset.eventId))];
+  const ids = [...new Set([...allBox.querySelectorAll("tr[data-event-id]")].map((tr) => tr.dataset.eventId))];
   const worker = async () => {
     for (let id; (id = ids.shift()); ) {
       try { await getAttendees(id); } catch {}
@@ -529,8 +527,8 @@ async function showAttendees(eventId, eventName) {
   }
 }
 
-// "Events" view: every region's events in one table (attendee lists aren't prefetched for it —
-// that would be ~1000 requests — but rows already known to include the person still turn green).
+// "Events" view: every region's events in one table. Attendee lists are prefetched so rows the selected person
+// is signed up for turn green, and the matching region / event-type filter chips turn yellow.
 const allBox = document.getElementById("all-events-table");
 const selectedByBox = new WeakMap(); // table container -> Map(filter name -> Set of chosen values; none chosen = all)
 
@@ -563,7 +561,10 @@ function addFilters(box, { rows }, filters) {
   bar.className = "type-filter";
   // Collapsible "Filters" section holding every group; the choice is remembered across re-renders.
   const panel = Object.assign(document.createElement("details"), { className: "filters-panel", open: !filtersCollapsed });
-  panel.append(Object.assign(document.createElement("summary"), { textContent: "Filters" }));
+  panel.append(
+    Object.assign(document.createElement("summary"), { textContent: "Filters" }),
+    Object.assign(document.createElement("p"), { className: "filter-hint", textContent: "Yellow = the selected person is signed up." }),
+  );
   panel.addEventListener("toggle", () => (filtersCollapsed = !panel.open));
   const status = document.createElement("span");
   status.className = "filter-status";
@@ -642,6 +643,17 @@ function addFilters(box, { rows }, filters) {
     clear.hidden = !groups.some((g) => g.selected.size);
     status.textContent = `Showing ${shown} of ${trs.length} events`;
   }
+  // Yellow chips: the event types / regions of the events the selected person is signed up for
+  // (the green rows). Re-run whenever attendee lists load or the person changes.
+  box.markSignedUp = () => {
+    for (const g of groups) {
+      const mine = new Set();
+      trs.forEach((tr, i) => {
+        if (tr.classList.contains("attending")) mine.add(g.filter.valueOf(rows[i]));
+      });
+      for (const [v, b] of g.buttons) b.classList.toggle("signed-up", mine.has(v));
+    }
+  };
   apply();
 }
 let allToken = 0;
@@ -654,77 +666,17 @@ async function showAllEvents() {
     renderEvents(data, "", allBox);
     addFilters(allBox, data, [typeFilter, regionFilter]);
     updateEventHighlights();
+    prefetchAttendees(); // loads every event's attendee list (one per registration, ~50) to find the person's events
   } catch (err) {
     if (token === allToken) allBox.textContent = `Could not load events: ${err.message}`;
   }
-}
-
-// Region switch: one option per regionCode found in the selected person's results.
-const regionTabs = document.getElementById("region-tabs");
-let regions = [];
-let selectedRegion;
-let eventsToken = 0;
-
-// Distinct regionCodes (first 2 letters of each Sanction Number), the person's home region first.
-function regionsOf({ headers, rows }, nccc) {
-  const col = headers.indexOf("Sanction Number");
-  const found = [...new Set(rows.map((r) => r[col]?.slice(0, 2).toUpperCase()).filter(Boolean))].sort();
-  const home = nccc.slice(0, 2).toUpperCase();
-  return found.includes(home) ? [home, ...found.filter((r) => r !== home)] : found;
-}
-
-function renderRegionTabs() {
-  regionTabs.replaceChildren(
-    ...regions.map((region) => {
-      const b = Object.assign(document.createElement("button"), { type: "button", textContent: region });
-      b.setAttribute("role", "tab");
-      b.setAttribute("aria-selected", String(region === selectedRegion));
-      b.addEventListener("click", () => {
-        selectedRegion = region;
-        renderRegionTabs();
-        showRegionEvents(++eventsToken);
-      });
-      return b;
-    }),
-  );
-}
-
-async function showRegionEvents(token) {
-  const region = selectedRegion;
-  eventsBox.textContent = "Loading…";
-  try {
-    const data = await loadEvents(region);
-    if (token !== eventsToken) return;
-    renderEvents(data, region);
-    addFilters(eventsBox, data, [typeFilter]);
-    updateEventHighlights();
-    prefetchAttendees();
-  } catch (err) {
-    if (token === eventsToken) eventsBox.textContent = `Could not load events: ${err.message}`;
-  }
-}
-
-// Work out the regions for the person in the search box (RM when nobody is selected), then show one.
-async function showEvents() {
-  const token = ++eventsToken;
-  const nccc = byLabel.get(select.value.trim().toLowerCase());
-  let found = [];
-  if (nccc) {
-    try { found = regionsOf(await loadDetails(nccc), nccc); } catch {}
-  }
-  if (token !== eventsToken) return;
-  regions = found.length ? found : ["RM"];
-  if (!regions.includes(selectedRegion)) selectedRegion = regions[0];
-  renderRegionTabs();
-  showRegionEvents(token);
 }
 
 // Events / Results view switcher.
 const tabs = [...document.querySelectorAll(".segmented [data-view]")];
 function showView(view) {
   for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.view === view));
-  for (const v of ["all", "events", "results"]) document.getElementById(`panel-${v}`).hidden = v !== view;
+  for (const v of ["all", "results"]) document.getElementById(`panel-${v}`).hidden = v !== view;
   if (view === "all") showAllEvents();
-  if (view === "events") showEvents();
 }
 for (const tab of tabs) tab.addEventListener("click", () => showView(tab.dataset.view));
