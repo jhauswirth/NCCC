@@ -12,10 +12,11 @@ section { padding: 1.5rem 0; }
 #member-select { padding: .4rem; margin-left: .5rem; font-size: 1rem; width: 18rem; }
 #member-details { margin-top: 1rem; }
 #member-details[hidden] { display: none; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow: auto; max-height: 70vh; border: 1px solid #e2e8f0; border-radius: .5rem; } /* the Events / Results tables scroll inside this frame */
+#attendees-body .table-wrap { max-height: none; overflow: visible; border: 0; border-radius: 0; } /* the overlay already scrolls */
 table.results { border-collapse: collapse; width: 100%; font-size: .9rem; }
 table.results th, table.results td { border: 1px solid #ccc; padding: .35rem .6rem; text-align: left; white-space: nowrap; }
-table.results th { background: #f2f2f2; }
+table.results th { background: #f2f2f2; position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 #ccc; } /* header stays visible while scrolling */
 
 .segmented { display: flex; width: fit-content; gap: .25rem; padding: .25rem; margin: 1rem 0; background: #eef2f7; border-radius: 999px; }
 .segmented button { border: 0; background: transparent; color: #4b5563; font: inherit; font-weight: 600; font-size: .9rem; padding: .45rem 1.25rem; border-radius: 999px; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
