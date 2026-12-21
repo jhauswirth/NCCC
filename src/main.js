@@ -1,3 +1,4 @@
+import annotatedUrl from "../screenshots/events-annotated.png";
 import { marked } from "marked";
 import readme from "../README.md?raw";
 import regionMapUrl from "./region-map.png";
@@ -304,7 +305,7 @@ function columnMenu(wrap, kind) {
   } catch {}
 
   const menu = Object.assign(document.createElement("details"), { className: "col-menu" });
-  const summary = Object.assign(document.createElement("summary"), { textContent: "Columns" });
+  const summary = Object.assign(document.createElement("summary"), { textContent: "Hide/Show Columns" });
   const list = Object.assign(document.createElement("div"), { className: "col-list" });
   const boxes = names.map((name, i) => {
     const label = document.createElement("label");
@@ -496,6 +497,30 @@ const aboutSection = readme.match(/^## What the app does\r?\n[\s\S]*?(?=^## |(?!
 const aboutBody = document.getElementById("about-body");
 aboutBody.innerHTML = marked.parse(aboutSection); // our own README, so trusted
 for (const a of aboutBody.querySelectorAll("a[href]")) Object.assign(a, { target: "_blank", rel: "noopener" });
+// Images in the README point at repo paths; swap in the bundled files and let a click open a full-size preview.
+const imageDialog = document.getElementById("image-dialog");
+const previewImg = document.getElementById("image-preview");
+imageDialog.querySelector(".dialog-close").addEventListener("click", () => imageDialog.close());
+imageDialog.addEventListener("click", (e) => e.target === imageDialog && imageDialog.close());
+previewImg.addEventListener("click", () => previewImg.classList.toggle("fit")); // fit to window <-> actual size
+for (const img of aboutBody.querySelectorAll("img")) {
+  if (img.getAttribute("src")?.endsWith("events-annotated.png")) img.src = annotatedUrl;
+  const open = () => {
+    previewImg.src = img.src;
+    previewImg.alt = img.alt;
+    previewImg.classList.add("fit");
+    document.getElementById("image-title").textContent = img.alt || "Preview";
+    imageDialog.showModal();
+  };
+  img.classList.add("zoomable");
+  img.tabIndex = 0;
+  img.setAttribute("role", "button");
+  img.title = "Click for a full-size preview";
+  img.addEventListener("click", open);
+  img.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open()));
+  const hint = Object.assign(document.createElement("p"), { className: "image-hint", textContent: "Click the image for a full-size preview." });
+  img.closest("p")?.after(hint);
+}
 // The #about URL (e.g. .../NCCC/#about) opens the pop-up too, on page load and when the hash changes.
 const openAbout = () => { if (!aboutDialog.open) aboutDialog.showModal(); };
 document.getElementById("about-link").addEventListener("click", (e) => {

@@ -47,6 +47,8 @@ The NCCC Points Dashboard brings the NCCC competition results together in one pl
 standings, browse every event on the calendar, and see at a glance which events they are signed up for.
 The information comes straight from the official NCCC Competition Database.
 
+![The Events tab with its main features numbered and explained](screenshots/events-annotated.png)
+
 ### Getting started
 
 - **Year**: use the Year menu in the header to switch between competition years. Your choice is remembered.
@@ -84,7 +86,7 @@ and "Unavailable" means the report could not be loaded.
 ### Working with the tables
 
 - **Scrolling**: each table scrolls inside its own frame, so the column headings stay in view and the sideways scroll bar is always visible at the bottom of the window.
-- **Columns**: use the *Columns* menu above a table to hide or show individual columns. The app remembers your choices, separately for the Events and Results tables.
+- **Columns**: use the *Hide/Show Columns* menu above a table to hide or show individual columns. The app remembers your choices, separately for the Events and Results tables.
 
 ## Versioning and the About pop-up
 
