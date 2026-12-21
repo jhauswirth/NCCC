@@ -63,7 +63,7 @@ Registration, Results and Attendees links.
   (selecting none means no filtering). Selecting RM also shows a Google My Maps embed that can be collapsed.
 - Every event's attendee list is fetched in the background (about 50 registrations). Rows where the person is
   signed up turn green, and the region and event-type chips for those events turn **yellow**.
-- **Attendees** opens an overlay of First Name / Last Name / NCCC Number (sorted by last name, the selected person highlighted yellow, with a count).
+- **Attendees** opens an overlay of Name (first and last) / NCCC Number (sorted by last name, the selected person highlighted yellow, with a count).
 
 ### \<Name\>'s Results
 

@@ -563,12 +563,13 @@ async function showAttendees(eventId, eventName) {
     const table = document.createElement("table");
     table.className = "results";
     const head = table.createTHead().insertRow();
-    for (const text of headers) head.append(Object.assign(document.createElement("th"), { textContent: text }));
+    // First and Last Name are shown as one "Name" column (rows stay sorted by last name).
+    for (const text of ["Name", headers[2]]) head.append(Object.assign(document.createElement("th"), { textContent: text }));
     const body = table.createTBody();
-    for (const cells of rows) {
+    for (const [first, last, nccc] of rows) {
       const tr = body.insertRow();
-      for (const text of cells) tr.insertCell().textContent = text;
-      if (mine && cells[2].toLowerCase() === mine) tr.className = "me";
+      for (const text of [`${first} ${last}`.trim(), nccc]) tr.insertCell().textContent = text;
+      if (mine && nccc.toLowerCase() === mine) tr.className = "me";
     }
     const wrap = document.createElement("div");
     wrap.className = "table-wrap";
