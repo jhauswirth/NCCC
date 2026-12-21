@@ -481,7 +481,8 @@ function renderEvents({ headers, rows }, region, box) {
   const wrap = document.createElement("div");
   wrap.className = "table-wrap";
   wrap.append(table);
-  box.replaceChildren(h, columnMenu(wrap, "events"), wrap);
+  const note = Object.assign(document.createElement("p"), { className: "legend events-note" });
+  box.replaceChildren(h, note, columnMenu(wrap, "events"), wrap);
 }
 
 // Attendees overlay: First Name, Last Name, NCCC Number for one event's registrations.
@@ -517,6 +518,15 @@ function updateEventHighlights() {
   const mine = currentNccc();
   for (const tr of document.querySelectorAll("tr[data-event-id]")) {
     tr.classList.toggle("attending", !!mine && !!attendeeNumbers.get(tr.dataset.eventId)?.has(mine));
+  }
+  for (const note of document.querySelectorAll(".events-note")) {
+    const label = currentLabel();
+    note.replaceChildren(
+      Object.assign(document.createElement("span"), { className: "swatch" }),
+      label
+        ? ` Green rows are events ${label.replace(/\s*\([^)]*\)\s*$/, "")} is signed up for (on the Attendees list).`
+        : " Select a name to highlight, in green, the events that person is signed up for.",
+    );
   }
   allBox.markSignedUp?.(); // yellow filter chips for the regions / event types the person is signed up for
 }
