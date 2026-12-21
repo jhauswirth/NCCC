@@ -240,15 +240,25 @@ async function loadStandings(nccc) {
   const reports = {
     regional: { label: `Regional Points Standing (${region})`, query: `action=${gender}RegionalPointsReport&region=${encodeURIComponent(region)}` },
     national: { label: "National Points Standing", query: `action=${gender}NationalPointsReport` },
+    // One page holds both a Men's and a Ladies' table; only the person's own table is counted.
+    autocross: {
+      label: `Regional Autocross Standing (${region})`,
+      query: `action=regionalAutocrossPointsReport&region=${encodeURIComponent(region)}`,
+      caption: gender === "womens" ? /^ladies|^women/i : /^men/i,
+    },
   };
   return Promise.all(
-    Object.values(reports).map(async ({ label, query }) => {
+    Object.values(reports).map(async ({ label, query, caption }) => {
       const url = `PointsCalculations.php?${query}`;
       let place, total;
       try {
         const doc = await reportDoc(`${YEAR_API}/${url}`);
         total = 0; // everyone ranked in this report
-        for (const tr of doc.querySelectorAll("tr[align=center]")) {
+        const scope = caption
+          ? [...doc.querySelectorAll("table")].find((t) => t.caption && caption.test(t.caption.textContent.trim()))
+          : doc;
+        if (!scope) throw new Error("table not found");
+        for (const tr of scope.querySelectorAll("tr[align=center]")) {
           const [p, , , n] = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim());
           if (!n) continue;
           total++;
