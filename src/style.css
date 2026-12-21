@@ -26,9 +26,9 @@ table.results th { background: #f2f2f2; position: sticky; top: 0; z-index: 1; bo
 [role="tabpanel"][hidden] { display: none; }
 table.results td a + a, table.results td a + br + a { margin-left: .5rem; }
 
-#attendees-dialog, #contact-dialog, #region-map-dialog { border: 0; border-radius: 1rem; padding: 0; width: min(36rem, calc(100vw - 2rem)); max-height: 80vh; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); color: inherit; overflow: hidden; }
-#attendees-dialog[open], #contact-dialog[open], #region-map-dialog[open] { display: flex; flex-direction: column; }
-#attendees-dialog::backdrop, #contact-dialog::backdrop, #region-map-dialog::backdrop { background: rgba(18, 53, 91, .45); backdrop-filter: blur(2px); }
+#attendees-dialog, #contact-dialog, #region-map-dialog, #about-dialog { border: 0; border-radius: 1rem; padding: 0; width: min(36rem, calc(100vw - 2rem)); max-height: 80vh; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); color: inherit; overflow: hidden; }
+#attendees-dialog[open], #contact-dialog[open], #region-map-dialog[open], #about-dialog[open] { display: flex; flex-direction: column; }
+#attendees-dialog::backdrop, #contact-dialog::backdrop, #region-map-dialog::backdrop, #about-dialog::backdrop { background: rgba(18, 53, 91, .45); backdrop-filter: blur(2px); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.25rem; background: #12355b; color: #fff; flex: none; }
 .dialog-head h3 { margin: 0; font-size: 1.05rem; }
 .dialog-close { border: 0; background: transparent; color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; border-radius: .4rem; padding: 0 .4rem; }
@@ -100,3 +100,14 @@ table.results tr[hidden] { display: none; }
 .col-list label { display: flex; align-items: center; gap: .4rem; cursor: pointer; white-space: nowrap; }
 .legend { margin: 0 0 .6rem; font-size: .85rem; color: #4b5563; }
 .legend .swatch { display: inline-block; width: .9rem; height: .9rem; margin-right: .2rem; vertical-align: -.1rem; background: #bbf7d0; border: 1px solid #86efac; border-radius: .2rem; }
+#about-dialog { width: min(48rem, calc(100vw - 2rem)); max-height: 85vh; }
+#about-dialog .dialog-content { overflow-y: auto; }
+.version { display: inline-block; margin: 0 0 .5rem; padding: .15rem .7rem; background: #eef2f7; color: #12355b; border-radius: 999px; font-weight: 700; font-size: .9rem; }
+.markdown h2 { margin: .25rem 0 .75rem; }
+.markdown h3 { margin: 1.25rem 0 .4rem; font-size: 1.05rem; color: #12355b; }
+.markdown p, .markdown li { margin: .4rem 0; }
+.markdown ul { padding-left: 1.25rem; }
+.markdown code { background: #f1f5f9; padding: .05rem .3rem; border-radius: .25rem; font-size: .85em; overflow-wrap: anywhere; }
+.markdown table { border-collapse: collapse; width: 100%; font-size: .85rem; margin: .6rem 0; }
+.markdown th, .markdown td { border: 1px solid #ddd; padding: .3rem .5rem; text-align: left; vertical-align: top; }
+.markdown th { background: #f2f2f2; }

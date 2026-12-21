@@ -43,50 +43,57 @@ Assets use relative paths (`--base ./`) so the site works from the `/NCCC/` sub-
 
 ## What the app does
 
-A single-page dashboard over the public [NCCC Competition Database](https://www.corvettesnccc.org/NCCCCompetitionDatabase/).
-Everything is fetched and parsed in the browser; there is no backend of our own.
+The NCCC Points Dashboard brings the NCCC competition results together in one place. Pick a member to see their results and
+standings, browse every event on the calendar, and see at a glance which events they are signed up for.
+The information comes straight from the official NCCC Competition Database.
 
-- **Year picker** (header): choose the competition year (2026 / 2027). The choice is saved and the page reloads so all cached data is refetched.
-- **Name**: the dropdown is built from the national men's and women's points reports
-  (`mensNationalPointsReport` + `womensNationalPointsReport`), merged, de-duplicated by NCCC number and sorted by name.
-  The selected person is remembered across reloads.
-- **Favorites**: the star button next to the search box adds or removes the selected person from a favorites list shown as
-  chips under the box. Click a chip to switch to that person; the x removes it. Saved in `localStorage` (`nccc.favorites`).
-- **Tabs**: *Events* and *\<Name\>'s Results* ("My Results" when nobody is selected).
+### Getting started
+
+- **Year**: use the Year menu in the header to switch between competition years. Your choice is remembered.
+- **Name**: start typing a member's name (or pick from the list) to select them. The app remembers who you last looked at.
+- **Favorites**: click the star next to the name box to save the selected member to your favorites. Saved members appear as buttons under the box;
+  click one to switch to that member, or click its **x** to remove it. Favorites are kept on the device and browser you use, so they won't follow you to another one.
+- **Tabs**: switch between **Events** (the whole calendar) and the member's **Results**. The Results tab shows the selected member's name, or "My Results" if nobody is selected.
 
 ### Events
 
-Every region's events in one table (`ListEventsForRegion.php` with no region), in the NCCC data's own columns, with Flyer,
-Registration, Results and Attendees links.
+A table of every NCCC event, with links to each event's flyer, registration page, results, and list of attendees.
 
-- **Filter Event Types**: multi-select chips; **Filter Regions**: single-select chips built from the 2-letter prefix of each Sanction Number
-  (selecting none means no filtering). Selecting RM also shows a Google My Maps embed that can be collapsed.
-- Every event's attendee list is fetched in the background (about 50 registrations). Rows where the person is
-  signed up turn green, and the region and event-type chips for those events turn **yellow**.
-- **Attendees** opens an overlay of Name (first and last) / NCCC Number (sorted by last name, the selected person highlighted yellow, with a count).
+- **Filters**: narrow the table by **Event Type** (choose as many as you like) and by **Region** (choose one). Nothing selected means everything is shown.
+  Click the map icon next to *Filter Regions* to see a map of the NCCC regions. Choosing a region also shows a map of that region (for regions that have one), which you can collapse.
+- **Signed-up events**: once a member is selected, rows for events they are signed up for turn **green**, and the region and event-type buttons for those events turn **yellow**.
+  It can take a few seconds for everything to fill in.
+- **Attendees**: click *Attendees* on any row to see who is signed up, sorted by last name, with a total count. The selected member is highlighted in yellow.
 
-### \<Name\>'s Results
+### Results
 
-The person's Event Detail report rebuilt as a table, with each sanction number linked to that event's Results page (looked up from the
-events calendar of the sanction number's 2-letter region). All of the report's columns are shown; use **Columns** to hide any.
-The same Event Type / Region filters as the Events tab sit above the table (without the yellow "signed up" chips).
+The selected member's full event history, one row per event. Click the *Results* link on a row to open that event's official results.
+You can filter this table by event type and region in the same way as on the Events tab.
 
-Above the filters are three **standing cards**, each showing Place / total ranked and linking to the points report it came from.
-An NCCC number ending in `L` is looked up in the women's (ladies') reports, otherwise the men's; `<region>` is the person's own region: the first 2 characters of their NCCC number (e.g. `RM`, `CA`, `MI`).
+Above the table are three **standing cards**. Each shows the member's place out of everyone ranked, for example "3 / 45". Click the number to open the official report it came from.
 
-| Card | Report (`PointsCalculations.php?action=...`) |
-| ---- | -------------------------------------------- |
-| Regional Points Standing (\<region\>) | `mensRegionalPointsReport` / `womensRegionalPointsReport` with `&region=<region>` |
-| National Points Standing | `mensNationalPointsReport` / `womensNationalPointsReport` |
-| Regional Autocross Standing (\<region\>) | `regionalAutocrossPointsReport&region=<region>`; one page holds both a Men's and a Ladies' table, and only the person's own table is counted |
+| Card | What it shows |
+| ---- | ------------- |
+| Regional Points Standing | Place among the members of the person's own region (the first two letters of their NCCC number, such as RM) |
+| National Points Standing | Place among all members nationwide |
+| Regional Autocross Standing | Place in the person's region for autocross points only |
 
-A person who isn't in a report shows "Not ranked" on that card; "Unavailable" means the report couldn't be loaded.
+Standings are compared within the member's own group (men or women). If a member does not appear in a report the card says "Not ranked",
+and "Unavailable" means the report could not be loaded.
 
-### Tables
+### Working with the tables
 
-- Both the Events and Results tables scroll inside their own frame, sized to end at the bottom of the window so the horizontal scrollbar stays in view; the header row stays pinned.
-- **Columns** menu above each table hides/shows columns. The hidden columns are saved per table in `localStorage` (`nccc.hiddenColumns.events` / `.results`).
-- The icon after **Filter Regions** pops up the region map image (`src/region-map.png`).
+- **Scrolling**: each table scrolls inside its own frame, so the column headings stay in view and the sideways scroll bar is always visible at the bottom of the window.
+- **Columns**: use the *Columns* menu above a table to hide or show individual columns. The app remembers your choices, separately for the Events and Results tables.
+
+## Versioning and the About pop-up
+
+The **About** link in the header opens a pop-up showing the app version followed by the "What the app does" section of this README
+(it is read from `README.md` at build time, so editing that section changes the pop-up).
+
+The version is controlled by `version` in `package.json` (currently `1.0.0`). `vite.config.js` reads it and injects it into the app
+as `__APP_VERSION__`. It is displayed as `v` plus the version with a trailing `.0` patch dropped, so `1.0.0` shows as **v1.0** and `1.2.3` shows as **v1.2.3**.
+To release a new version, change `version` in `package.json` and run `pnpm run publish`.
 
 ## Data access and the CORS proxy
 
@@ -112,6 +119,6 @@ The Worker only serves `PointsCalculations.php` and `ListEventsForRegion.php` fo
 | `index.html`    | Page markup (search, favorites, tabs, attendees overlay) |
 | `src/main.js`   | All page logic: data fetching/parsing, tabs, filters, favorites |
 | `src/style.css` | Styles                   |
-| `vite.config.js` | Dev/preview proxy to the NCCC site |
+| `vite.config.js` | Dev/preview proxy to the NCCC site; injects the `package.json` version |
 | `worker/`       | Cloudflare Worker CORS proxy for the NCCC site |
 | `docs/`         | Published build served by GitHub Pages (committed) |

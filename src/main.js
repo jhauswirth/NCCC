@@ -1,3 +1,5 @@
+import { marked } from "marked";
+import readme from "../README.md?raw";
 import regionMapUrl from "./region-map.png";
 const year = document.getElementById("year"); // the footer is currently commented out in index.html
 if (year) year.textContent = new Date().getFullYear();
@@ -486,6 +488,18 @@ function renderEvents({ headers, rows }, region, box) {
 }
 
 // Attendees overlay: First Name, Last Name, NCCC Number for one event's registrations.
+// About pop-up: the version (package.json) and the README's "What the app does" section.
+const aboutDialog = document.getElementById("about-dialog");
+const version = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";
+document.getElementById("about-version").textContent = version ? `v${version.replace(/\.0$/, "")}` : ""; // 1.0.0 -> v1.0
+const aboutSection = readme.match(/^## What the app does\r?\n[\s\S]*?(?=^## |(?![\s\S]))/m)?.[0] ?? "";
+const aboutBody = document.getElementById("about-body");
+aboutBody.innerHTML = marked.parse(aboutSection); // our own README, so trusted
+for (const a of aboutBody.querySelectorAll("a[href]")) Object.assign(a, { target: "_blank", rel: "noopener" });
+document.getElementById("about-link").addEventListener("click", (e) => { e.preventDefault(); aboutDialog.showModal(); });
+aboutDialog.querySelector(".dialog-close").addEventListener("click", () => aboutDialog.close());
+aboutDialog.addEventListener("click", (e) => e.target === aboutDialog && aboutDialog.close());
+
 const contactDialog = document.getElementById("contact-dialog");
 document.getElementById("contact-link").addEventListener("click", (e) => { e.preventDefault(); contactDialog.showModal(); });
 contactDialog.querySelector(".dialog-close").addEventListener("click", () => contactDialog.close());

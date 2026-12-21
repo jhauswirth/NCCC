@@ -16,7 +16,7 @@
         </select>
       </label>
       <nav>
-        <a href="#about">About</a>
+        <a href="#about" id="about-link">About</a>
         <a href="#contact" id="contact-link">Contact</a>
       </nav>
     </header>
@@ -43,12 +43,23 @@
         </div>
       </section>
     </main>
+    <dialog id="about-dialog" aria-labelledby="about-title">
+      <div class="dialog-head">
+        <h3 id="about-title">About</h3>
+        <button type="button" class="dialog-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="dialog-content">
+        <p class="version" id="about-version"></p>
+        <div id="about-body" class="markdown"></div>
+      </div>
+    </dialog>
     <dialog id="contact-dialog" aria-labelledby="contact-title">
       <div class="dialog-head">
         <h3 id="contact-title">Contact</h3>
         <button type="button" class="dialog-close" aria-label="Close">&times;</button>
       </div>
       <div class="dialog-content">
+        <p>Jeff Hauswirth (RM-610-0017)</p>
         <p>jeff.hauswirth@gmail.com</p>
         <p><a href="https://github.com/jhauswirth/NCCC/issues" target="_blank" rel="noopener">Feature Requests</a></p>
       </div>

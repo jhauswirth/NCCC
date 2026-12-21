@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
+
+// The app version shown in the About pop-up comes from "version" in package.json.
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
 // The NCCC site sends no CORS headers, so the browser can't fetch it directly.
 // Proxy it through the dev/preview server instead.
@@ -17,4 +21,8 @@ const proxy = {
   },
 };
 
-export default defineConfig({ server: { proxy }, preview: { proxy } });
+export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version) },
+  server: { proxy },
+  preview: { proxy },
+});
