@@ -68,8 +68,25 @@ Registration, Results and Attendees links.
 ### \<Name\>'s Results
 
 The person's Event Detail report rebuilt as a table, with each sanction number linked to that event's Results page (looked up from the
-events calendar of the sanction number's 2-letter region). Above the table are two standing cards, **Regional** and **National**,
-showing Place / total ranked, each linking to the points report it came from. An NCCC number ending in `L` is looked up in the women's reports, otherwise the men's.
+events calendar of the sanction number's 2-letter region). All of the report's columns are shown; use **Columns** to hide any.
+The same Event Type / Region filters as the Events tab sit above the table (without the yellow "signed up" chips).
+
+Above the filters are three **standing cards**, each showing Place / total ranked and linking to the points report it came from.
+An NCCC number ending in `L` is looked up in the women's (ladies') reports, otherwise the men's; `<region>` is the person's own region: the first 2 characters of their NCCC number (e.g. `RM`, `CA`, `MI`).
+
+| Card | Report (`PointsCalculations.php?action=...`) |
+| ---- | -------------------------------------------- |
+| Regional Points Standing (\<region\>) | `mensRegionalPointsReport` / `womensRegionalPointsReport` with `&region=<region>` |
+| National Points Standing | `mensNationalPointsReport` / `womensNationalPointsReport` |
+| Regional Autocross Standing (\<region\>) | `regionalAutocrossPointsReport&region=<region>`; one page holds both a Men's and a Ladies' table, and only the person's own table is counted |
+
+A person who isn't in a report shows "Not ranked" on that card; "Unavailable" means the report couldn't be loaded.
+
+### Tables
+
+- Both the Events and Results tables scroll inside their own frame, sized to end at the bottom of the window so the horizontal scrollbar stays in view; the header row stays pinned.
+- **Columns** menu above each table hides/shows columns. The hidden columns are saved per table in `localStorage` (`nccc.hiddenColumns.events` / `.results`).
+- The icon after **Filter Regions** pops up the region map image (`src/region-map.png`).
 
 ## Data access and the CORS proxy
 
