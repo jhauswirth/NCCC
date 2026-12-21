@@ -3,10 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NCCC Points Dashboard</title>
-
-    <script type="module" crossorigin src="./assets/index-DHKSOXzO.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DNU40khl.css">
+    <title>NCCC Points Dashboard</title>
+    <script type="module" crossorigin src="./assets/index-Ba85n76c.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Dh9D8ya4.css">
   </head>
   <body>
     <header class="site-header">
@@ -18,7 +17,7 @@
         </select>
       </label>
       <nav>
-        <a href="#about">About</a>
+        <a href="#about" id="about-link">About</a>
         <a href="#contact" id="contact-link">Contact</a>
       </nav>
     </header>
@@ -45,6 +44,16 @@
         </div>
       </section>
     </main>
+    <dialog id="about-dialog" aria-labelledby="about-title">
+      <div class="dialog-head">
+        <h3 id="about-title">About</h3>
+        <button type="button" class="dialog-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="dialog-content">
+        <p class="version" id="about-version"></p>
+        <div id="about-body" class="markdown"></div>
+      </div>
+    </dialog>
     <dialog id="contact-dialog" aria-labelledby="contact-title">
       <div class="dialog-head">
         <h3 id="contact-title">Contact</h3>
@@ -72,7 +81,6 @@
       </div>
       <div id="attendees-body"></div>
     </dialog>
-    <!-- <footer class="site-footer">&copy; <span id="year"></span> NCCC</footer> -->
-
+    <!-- <footer class="site-footer">&copy; <span id="year"></span> NCCC</footer> -->
   </body>
 </html>
