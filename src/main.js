@@ -496,7 +496,18 @@ const aboutSection = readme.match(/^## What the app does\r?\n[\s\S]*?(?=^## |(?!
 const aboutBody = document.getElementById("about-body");
 aboutBody.innerHTML = marked.parse(aboutSection); // our own README, so trusted
 for (const a of aboutBody.querySelectorAll("a[href]")) Object.assign(a, { target: "_blank", rel: "noopener" });
-document.getElementById("about-link").addEventListener("click", (e) => { e.preventDefault(); aboutDialog.showModal(); });
+// The #about URL (e.g. .../NCCC/#about) opens the pop-up too, on page load and when the hash changes.
+const openAbout = () => { if (!aboutDialog.open) aboutDialog.showModal(); };
+document.getElementById("about-link").addEventListener("click", (e) => {
+  e.preventDefault();
+  history.replaceState(null, "", "#about");
+  openAbout();
+});
+aboutDialog.addEventListener("close", () => {
+  if (location.hash === "#about") history.replaceState(null, "", location.pathname + location.search);
+});
+window.addEventListener("hashchange", () => { if (location.hash === "#about") openAbout(); });
+if (location.hash === "#about") openAbout();
 aboutDialog.querySelector(".dialog-close").addEventListener("click", () => aboutDialog.close());
 aboutDialog.addEventListener("click", (e) => e.target === aboutDialog && aboutDialog.close());
 
