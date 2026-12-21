@@ -52,10 +52,10 @@ The information comes straight from the official NCCC Competition Database.
 ### Getting started
 
 - **Year**: use the Year menu in the header to switch between competition years. Your choice is remembered.
-- **Name**: start typing a member's name (or pick from the list) to select them. The app remembers who you last looked at.
-- **Favorites**: click the star next to the name box to save the selected member to your favorites. Saved members appear as buttons under the box;
+- **NCCC Number**: start typing a member's NCCC number (or pick from the list) to select them. The list shows NCCC numbers only. The app remembers who you last looked at.
+- **Favorites**: click the star next to the NCCC Number box to save the selected member to your favorites. Saved members appear as buttons under the box;
   click one to switch to that member, or click its **x** to remove it. Favorites are kept on the device and browser you use, so they won't follow you to another one.
-- **Tabs**: switch between **Events** (the whole calendar) and the member's **Results**. The Results tab shows the selected member's name, or "My Results" if nobody is selected.
+- **Tabs**: switch between **Events** (the whole calendar) and the member's **Results**. The Results tab is labeled with the selected NCCC number, or "My Results" if nobody is selected.
 
 ### Events
 

@@ -47,7 +47,7 @@ const REPORT_URLS = ["mens", "womens"].map(
 );
 
 const list = document.getElementById("member-list");
-const byLabel = new Map(); // dropdown text -> NCCC number
+const byLabel = new Map(); // lower-cased NCCC number -> NCCC number (as listed)
 
 const titleCase = (s) =>
   s.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, p, c) => p + c.toUpperCase());
@@ -58,19 +58,18 @@ async function loadPeople() {
   select.disabled = true;
   try {
     const docs = await Promise.all(REPORT_URLS.map(reportDoc));
-    const people = new Map(); // NCCC number -> { name, nccc }, merged across both reports
+    const numbers = new Set(); // NCCC numbers, merged across both reports
     for (const doc of docs) {
       for (const tr of doc.querySelectorAll("tr[align=center]")) {
         // Place, First, Last, NCCC Number, ...
         const [, first, last, nccc] = [...tr.querySelectorAll("td")].map((td) => td.textContent.trim());
-        if (first && last && nccc) people.set(nccc, { name: titleCase(`${first} ${last}`), nccc });
+        if (first && last && nccc) numbers.add(nccc);
       }
     }
-    const sorted = [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
-    for (const p of sorted) {
-      const label = `${p.name} (${p.nccc})`;
-      byLabel.set(label.toLowerCase(), p.nccc);
-      list.append(new Option(label));
+    // The search box lists NCCC numbers only (no names).
+    for (const nccc of [...numbers].sort((a, b) => a.localeCompare(b))) {
+      byLabel.set(nccc.toLowerCase(), nccc);
+      list.append(new Option(nccc));
     }
     select.placeholder = "Type to search...";
     updateFavorites();
@@ -82,23 +81,22 @@ async function loadPeople() {
   }
 }
 
-// Favorites: a saved list of people (stored as dropdown labels) shown as chips under the search box.
+// Favorites: a saved list of NCCC numbers shown as chips under the search box.
+// Older versions saved "Name (NCCC number)"; toNccc() converts those.
+const toNccc = (v) => v.match(/\(([^()]+)\)\s*$/)?.[1] ?? v;
 const FAVORITES_KEY = "nccc.favorites";
 const favToggle = document.getElementById("fav-toggle");
 const favList = document.getElementById("favorites-list");
 let favorites = [];
 try {
   const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY));
-  if (Array.isArray(saved)) favorites = saved.filter((x) => typeof x === "string");
+  if (Array.isArray(saved)) favorites = [...new Set(saved.filter((x) => typeof x === "string").map(toNccc))];
 } catch {}
 const saveFavorites = () => {
   try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites)); } catch {}
 };
-// The dropdown label of the person currently in the search box, if it's a real member.
-const currentLabel = () => {
-  const label = select.value.trim();
-  return byLabel.has(label.toLowerCase()) ? label : null;
-};
+// The NCCC number in the search box, if it's a real member (as listed, whatever case was typed).
+const currentLabel = () => byLabel.get(select.value.trim().toLowerCase()) ?? null;
 const isFavorite = (label) => favorites.some((f) => f.toLowerCase() === label.toLowerCase());
 
 function chooseMember(label) {
@@ -153,12 +151,12 @@ favToggle.addEventListener("click", () => {
 });
 updateFavorites();
 
-// The Results tab label follows the selected person: "Ron Bauer's Results" ("My Results" when nobody is chosen).
-// While the box holds a half-typed name the labels are left as they were.
+// The Results tab label follows the selected NCCC number: "RM-610-0017 Results" ("My Results" when nobody is chosen).
+// While the box holds a half-typed number the label is left as it was.
 function updateTabLabels() {
   const label = currentLabel();
   if (!label && select.value.trim()) return;
-  const owner = label ? `${label.replace(/\s*\([^)]*\)\s*$/, "")}'s` : "My";
+  const owner = label ?? "My";
   document.getElementById("tab-results").textContent = `${owner} Results`;
 }
 
@@ -167,6 +165,7 @@ const STORAGE_KEY = "nccc.selectedMember";
 function restoreSelection() {
   let saved;
   try { saved = localStorage.getItem(STORAGE_KEY); } catch {}
+  if (saved) saved = toNccc(saved); // older versions saved "Name (NCCC number)"
   if (!saved || !byLabel.has(saved.toLowerCase()) || select.value) return;
   select.value = saved;
   select.dispatchEvent(new Event("input"));
@@ -574,8 +573,8 @@ function updateEventHighlights() {
     note.replaceChildren(
       Object.assign(document.createElement("span"), { className: "swatch" }),
       label
-        ? ` Green rows are events ${label.replace(/\s*\([^)]*\)\s*$/, "")} is signed up for (on the Attendees list).`
-        : " Select a name to highlight, in green, the events that person is signed up for.",
+        ? ` Green rows are events ${label} is signed up for (on the Attendees list).`
+        : " Select an NCCC number to highlight, in green, the events that member is signed up for.",
     );
   }
   allBox.markSignedUp?.(); // yellow filter chips for the regions / event types the person is signed up for
