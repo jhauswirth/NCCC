@@ -48,6 +48,15 @@ const REPORT_URLS = ["mens", "womens"].map(
 
 const list = document.getElementById("member-list");
 const byLabel = new Map(); // lower-cased NCCC number -> NCCC number (as listed)
+// A year whose points reports are still empty (e.g. before its season starts) has no member list, so in that
+// case any well-formed NCCC number may be typed in.
+let membersLoaded = false;
+let freeEntry = false;
+const NCCC_FORMAT = /^[A-Za-z]{2}-\d{1,4}-\d{1,5}[A-Za-z]*$/;
+const lookup = (value) => {
+  const v = value.trim();
+  return byLabel.get(v.toLowerCase()) ?? (freeEntry && NCCC_FORMAT.test(v) ? v.toUpperCase() : undefined);
+};
 
 const titleCase = (s) =>
   s.toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_, p, c) => p + c.toUpperCase());
@@ -71,7 +80,9 @@ async function loadPeople() {
       byLabel.set(nccc.toLowerCase(), nccc);
       list.append(new Option(nccc));
     }
-    select.placeholder = "Type to search...";
+    membersLoaded = true;
+    freeEntry = numbers.size === 0;
+    select.placeholder = freeEntry ? `No members listed for ${YEAR} yet. Type an NCCC number` : "Type to search...";
     updateFavorites();
     restoreSelection();
   } catch (err) {
@@ -96,7 +107,7 @@ const saveFavorites = () => {
   try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites)); } catch {}
 };
 // The NCCC number in the search box, if it's a real member (as listed, whatever case was typed).
-const currentLabel = () => byLabel.get(select.value.trim().toLowerCase()) ?? null;
+const currentLabel = () => lookup(select.value) ?? null;
 const isFavorite = (label) => favorites.some((f) => f.toLowerCase() === label.toLowerCase());
 
 function chooseMember(label) {
@@ -116,11 +127,13 @@ function updateFavorites() {
   favToggle.setAttribute("aria-label", text);
 
   favList.replaceChildren();
-  const known = favorites.filter((f) => byLabel.has(f.toLowerCase())); // list is empty until members load
+  const known = favorites.filter((f) => lookup(f)); // list is empty until members load
   if (!known.length) {
     favList.append(Object.assign(document.createElement("span"), {
       className: "filter-status",
-      textContent: favorites.length ? "Loading…" : "No favorites yet. Pick a person and click the star to save them here.",
+      textContent: !favorites.length
+        ? "No favorites yet. Pick a person and click the star to save them here."
+        : membersLoaded ? `None of your favorites are listed for ${YEAR} yet.` : "Loading…",
     }));
     return;
   }
@@ -166,7 +179,7 @@ function restoreSelection() {
   let saved;
   try { saved = localStorage.getItem(STORAGE_KEY); } catch {}
   if (saved) saved = toNccc(saved); // older versions saved "Name (NCCC number)"
-  if (!saved || !byLabel.has(saved.toLowerCase()) || select.value) return;
+  if (!saved || !lookup(saved) || select.value) return;
   select.value = saved;
   select.dispatchEvent(new Event("input"));
 }
@@ -390,7 +403,7 @@ function renderTable(name, { headers, rows }, links, standings) {
 let latest = 0;
 select.addEventListener("input", async () => {
   const label = select.value.trim().toLowerCase();
-  const nccc = byLabel.get(label);
+  const nccc = lookup(select.value);
   const request = ++latest;
   updateFavorites();
   updateTabLabels();
@@ -560,7 +573,7 @@ function getAttendees(eventId) {
   return attendeeRequests.get(eventId);
 }
 
-const currentNccc = () => byLabel.get(select.value.trim().toLowerCase())?.toLowerCase();
+const currentNccc = () => lookup(select.value)?.toLowerCase();
 
 // Green-highlight the Events rows whose attendee list includes the person in the search box.
 function updateEventHighlights() {

@@ -1,8 +1,20 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 // The app version shown in the About pop-up comes from "version" in package.json.
-const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+const pkgUrl = new URL("./package.json", import.meta.url);
+const { version } = JSON.parse(readFileSync(pkgUrl, "utf8"));
+
+// The version is read once at startup, so restart the dev server when package.json changes.
+const restartOnVersionChange = {
+  name: "restart-on-package-json-change",
+  configureServer(server) {
+    const file = fileURLToPath(pkgUrl).replaceAll("\\", "/"); // Vite reports forward-slash paths
+    server.watcher.add(file);
+    server.watcher.on("change", (changed) => changed.replaceAll("\\", "/") === file && server.restart());
+  },
+};
 
 // The NCCC site sends no CORS headers, so the browser can't fetch it directly.
 // Proxy it through the dev/preview server instead.
@@ -22,6 +34,7 @@ const proxy = {
 };
 
 export default defineConfig({
+  plugins: [restartOnVersionChange],
   define: { __APP_VERSION__: JSON.stringify(version) },
   server: { proxy },
   preview: { proxy },
