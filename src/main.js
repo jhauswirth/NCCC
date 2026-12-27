@@ -287,6 +287,12 @@ async function loadStandings(nccc) {
   );
 }
 
+const trophies = {
+  1: { name: "First", src: new URL("../Images/Trophies/2026/Small Golden Traffic Cone Trophy 2026.png", import.meta.url).href },
+  2: { name: "Second", src: new URL("../Images/Trophies/2026/Small Silver Traffic Cone Trophy 2026.png", import.meta.url).href },
+  3: { name: "Third", src: new URL("../Images/Trophies/2026/Small Bronze Traffic Cone Trophy 2026.png", import.meta.url).href },
+};
+
 function standingsEl(standings) {
   const wrap = document.createElement("div");
   wrap.className = "standings";
@@ -299,6 +305,11 @@ function standingsEl(standings) {
     const value = document.createElement("div");
     value.append(a);
     item.append(Object.assign(document.createElement("span"), { className: "standing-label", textContent: label }), value);
+    const trophy = trophies[place];
+    if (trophy) {
+      item.classList.add("has-trophy");
+      item.append(Object.assign(document.createElement("img"), { className: "standing-trophy", src: trophy.src, alt: `${trophy.name} place trophy` }));
+    }
     wrap.append(item);
   }
   return wrap;
