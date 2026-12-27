@@ -666,14 +666,23 @@ const typeFilter = {
   name: "Filter Event Types",
   valueOf: (cells, headers) => cellText(cells, headers, "Event Type") || "(none)",
 };
+// Google My Maps embeds per region. 2027 reuses the 2026 maps until its own maps exist.
+const REGION_MAPS_2026 = {
+  RM: "https://www.google.com/maps/d/embed?mid=1e-9euQHYEeUgN_gvM8-RFC8o_R03uPI&ehbc=2E312F",
+  SE: "https://www.google.com/maps/d/embed?mid=1evT44_fZOJ6aQ097rJ7gB6gL7lcSap8&ehbc=2E312F",
+  WR: "https://www.google.com/maps/d/embed?mid=1aMdl4EQU7g_kc0opxcc9K5rnasxkE8g&ehbc=2E312F",
+  SW: "https://www.google.com/maps/d/embed?mid=1TcBXREFLElHgWMvO-jq-3-K4cn9F4pg&ehbc=2E312F",
+  MW: "https://www.google.com/maps/d/embed?mid=1KkO563DIKJyz9_50YBaZLzWw4YgvW-k&ehbc=2E312F",
+};
+
 const regionFilter = {
   name: "Filter Regions",
   info: "region-map", // adds an icon after the label that pops up the region map image
   // Google My Maps embeds shown under the chips when that region is the selected one.
-  // Keyed by year, then region. Add the "2027" entries once those maps exist.
+  // Keyed by year, then region.
   maps: {
-    2026: { RM: "https://www.google.com/maps/d/embed?mid=1e-9euQHYEeUgN_gvM8-RFC8o_R03uPI&ehbc=2E312F" },
-    2027: {},
+    2026: REGION_MAPS_2026,
+    2027: REGION_MAPS_2026, // TODO: replace with 2027 maps
   }[YEAR],
   single: true, // mutually exclusive: at most one region; none selected = no filtering
   // Only Sanction Numbers shaped like "XX-…" count; the chip is just those 2 characters.
